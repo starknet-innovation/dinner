@@ -1,0 +1,20 @@
+[package]
+name = "dinner"
+version = "0.1.0"
+edition = "2021"
+description = "Hexposed companion app: a localhost daemon that proves SNIP-36 transactions on the user's own machine so their secret never leaves the device. Reads proxy to the shared backend."
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tower-http = { version = "0.5", features = ["cors"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+async-trait = "0.1"
+
+# The proving toolchain. `native` pulls LocalProver + the snip36-core engine.
+# Same path dep the backend uses (hexposed-sdk checked out as a sibling).
+hexposed-sdk = { path = "../hexposed-sdk/rust", features = ["native"] }
