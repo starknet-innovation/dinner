@@ -66,11 +66,13 @@ container**.
 - Docker running.
 - The image is pullable: `docker pull --platform linux/amd64 <image>`
   (`docker login ghcr.io` first if the package is private).
-- The network's `rpc_url` in Settings must serve **RPC spec ≥ 0.8** (block
-  headers include `state_diff_commitment`). Older endpoints fail with
-  `missing field state_diff_commitment`. (Verified working with an Alchemy
-  `v0_10` mainnet endpoint, spec 0.10.2; a plain `rpc.starknet.lava.build`
-  endpoint was too old.)
+- The network's `rpc_url` in Settings must return **`state_diff_commitment`** in
+  block headers, or proving fails with `missing field state_diff_commitment`.
+  In practice this means a **~v0.10 endpoint** — several 0.8/0.9 nodes omit the
+  field (e.g. `rpc.starknet.lava.build`, and `sepolia.nodes.starknet.org` at
+  spec 0.8.1). Verified working with Alchemy `v0_10` **mainnet** (0.10.2) and
+  **sepolia** (0.10.2). **Note:** the RPC is read from dinner's per-network
+  Settings — it is *not* part of the prove payload and dinner has no bundled node.
 - First run pulls the image. With Docker Desktop's Rosetta emulation, a proof is
   ~30 s; jobs are async regardless.
 
