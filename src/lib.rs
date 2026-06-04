@@ -6,6 +6,7 @@
 //! payload, proof, and metadata are persisted to local [`storage`].
 
 pub mod config;
+pub mod docker_prover;
 pub mod jobs;
 pub mod openapi;
 pub mod prover;
@@ -38,7 +39,10 @@ pub fn build_state(cfg: Config) -> AppState {
     let data_dir = PathBuf::from(&cfg.data_dir);
     let settings = Arc::new(SettingsStore::load(data_dir.join("settings.json")));
     let storage = Arc::new(Storage::new(data_dir.join("storage")));
-    let prover: Arc<dyn Prover> = Arc::new(CompanionProver::new(settings.clone(), cfg.mock_prove_ms));
+    let prover: Arc<dyn Prover> = match cfg.prover_backend.as_str() {
+        "docker" => Arc::new(docker_prover::DockerProver::new(settings.clone())),
+        _ => Arc::new(CompanionProver::new(settings.clone(), cfg.mock_prove_ms)),
+    };
     AppState { cfg: Arc::new(cfg), prover, jobs: Arc::new(Jobs::new()), settings, storage }
 }
 

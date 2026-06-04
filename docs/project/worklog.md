@@ -58,6 +58,32 @@
 - **Did:** Created the `docs/` tree (architecture, code reference, project
   management) and wired it into the README.
 - **Why:** Make the project navigable and resumable.
-- **Commits:** _(this change)_
+- **Commits:** `0c554d1`
 - **Verified:** N/A (docs).
 - **Next:** First real desktop build (Backlog #1).
+
+## 2026-06-04 — Menu-bar app behavior + tray fix
+
+- **Did:** Made the desktop app a macOS menu-bar app — no Dock icon (Accessory
+  policy), window-close hides instead of quitting, tray left-click shows window /
+  right-click Open|Quit. Fixed the tray icon not appearing by retaining the tray
+  handle (`app.manage(tray)`). Generated a placeholder `app-icon.png`.
+- **Why:** User wants it to live in the menu bar, not the Dock.
+- **Commits:** `417257d`, `8452a27`
+- **Verified:** Not compiled in-sandbox (no Tauri toolchain); user-tested.
+- **Next:** Real proving backend.
+
+## 2026-06-04 — Docker prover backend (isolated, removable)
+
+- **Did:** Added `src/docker_prover.rs` — a self-contained `Prover` backend that
+  runs the official x86_64 SNIP-36 prover image (`prove virtual-os`) to produce
+  mainnet-valid proofs. Selected via `DINNER_PROVER=docker`; one match arm in
+  `build_state`; the only Docker/SNIP-36-aware code. Payload contract:
+  `{ transaction, block_number? }` + network; RPC from settings.
+- **Why:** Need real mainnet-valid proofs now; native arm64 is blocked on the
+  stwo bug. Container is the clean interim per the decision; built to be removed
+  cleanly later.
+- **Commits:** _(this change)_
+- **Verified:** Core builds; backend selection + no-RPC error path smoke-tested.
+  **Container run NOT yet verified** (no Docker in sandbox).
+- **Next:** User verifies end-to-end (pull image, set RPC, prove a real Tx A).

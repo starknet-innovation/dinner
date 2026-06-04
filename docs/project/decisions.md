@@ -38,13 +38,25 @@
 - **Why:** Most widely understood machine-readable API format; hand-authored so it
   stays colocated with and accountable to the routes.
 
-## 2026-06-04 — Real proving must run on x86_64; no Docker
+## 2026-06-04 — Real proving must run on x86_64
 
 - **Context:** stwo 2.2.0 proofs generated on **arm64** are rejected by mainnet's
-  verifier; only the **x86_64** build verifies. The user wants a self-contained,
-  easy-install app (no Docker).
-- **Decision:** The real on-device backend will bundle an **x86_64** prover and
-  run it natively (Intel/Win/Linux) or under **Rosetta 2** on Apple Silicon — not
-  via Docker. Revisit native arm64 once the upstream stwo arm64 bug is fixed.
-- **Why:** Correctness (only x86_64 verifies) + a self-contained install story.
+  verifier; only the **x86_64** build verifies.
+- **Decision:** Proving must run on **x86_64** (native on Intel/Win/Linux, or
+  emulated on Apple Silicon). Revisit native arm64 once the upstream stwo arm64
+  bug is fixed.
+- **Why:** Correctness — only x86_64 proofs verify.
 - **See also:** the wider prover-toolchain notes for the root-cause analysis.
+
+## 2026-06-04 — Use the x86_64 Docker image as the interim backend
+
+- **Context:** We want real mainnet-valid proofs now; a bundled native x86_64
+  prover (the longer-term self-contained path) isn't built yet.
+- **Decision:** Add a **Docker** backend that runs the official x86_64 prover
+  image, as a temporary route. Keep it **fully isolated** in one module
+  (`src/docker_prover.rs`), selected by `DINNER_PROVER=docker`, with documented
+  one-step removal — so swapping to the bundled native prover later is clean.
+- **Why:** Unblocks real proving immediately without coupling the generic core to
+  Docker. Supersedes the earlier "no Docker" stance *for the interim only*; the
+  end goal is still a bundled native prover (Backlog).
+- **See also:** [`../reference/docker-prover.md`](../reference/docker-prover.md).

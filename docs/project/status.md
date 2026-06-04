@@ -23,19 +23,26 @@
 
 ## In progress
 
-- _(none — pick from Backlog)_
+- **Docker prover backend** (`DINNER_PROVER=docker`, `src/docker_prover.rs`):
+  code done + selection/error paths verified; **container run not yet verified
+  end-to-end** (needs Docker + image pull + RPC + a real signed Tx A). See
+  [`../reference/docker-prover.md`](../reference/docker-prover.md).
 
 ## Backlog (roughly prioritized)
 
-1. **Build the desktop app for real** — run `npm install && npm run tauri dev`,
-   generate icons, fix any toolchain/API mismatches surfaced by the first build.
-2. **Real remote-prover protocol** — `CompanionProver` currently does a simple
-   sync `POST {prover_url}/v1/prove`. The hosted SNIP-36 gateway uses async jobs
+1. **Verify the Docker route end-to-end** — pull the image, set an RPC in
+   Settings, prove a real Tx A, confirm it verifies on mainnet (gas-free).
+2. **Desktop backend selection** — the desktop app reads `DINNER_PROVER` from
+   env; a packaged app needs a persisted setting (UI toggle) to pick docker.
+3. **Build the desktop app for real** — `npm install && npm run tauri dev`,
+   icons, fix any first-build toolchain/API mismatches. (Tray-icon fix landed.)
+4. **Real remote-prover protocol** — `CompanionProver` does a simple sync
+   `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-3. **Real on-device x86_64 backend** behind the seam — see decisions on
-   x86_64/no-Docker (Rosetta-bundled prover path). Blocked on the stwo arm64 fix
-   for native arm64; x86_64 works today.
-4. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
+5. **Native x86_64 bundled prover** — replace the Docker route with a bundled
+   binary (Rosetta path) so Docker is no longer required. The Docker backend is
+   built to be removed cleanly when this lands.
+6. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
 5. **Tighten HTTP CORS** to the real web origin + Private-Network preflight;
    localhost HTTPS (Plex-style cert) for HTTPS web origins.
 6. **Settings hardening** — consider OS keychain for API keys instead of

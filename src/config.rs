@@ -5,6 +5,9 @@
 pub struct Config {
     /// Where the localhost daemon binds. Default `127.0.0.1:9909`.
     pub bind_addr: String,
+    /// Which prover backend to use (`DINNER_PROVER`): `companion` (default;
+    /// remote-when-configured else mock) or `docker` (local x86_64 container).
+    pub prover_backend: String,
     /// Simulated proving delay for the mock fallback, ms (`DINNER_MOCK_PROVE_MS`).
     pub mock_prove_ms: u64,
     /// Directory for settings + storage (`DINNER_DATA_DIR`).
@@ -18,6 +21,7 @@ impl Config {
         }
         Config {
             bind_addr: var("DINNER_BIND", "127.0.0.1:9909"),
+            prover_backend: var("DINNER_PROVER", "companion"),
             mock_prove_ms: var("DINNER_MOCK_PROVE_MS", "3000").parse().unwrap_or(3000),
             data_dir: var("DINNER_DATA_DIR", &default_data_dir()),
         }
