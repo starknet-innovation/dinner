@@ -53,6 +53,26 @@ ID=$(curl -s -XPOST localhost:9909/v1/prove \
 curl -s localhost:9909/v1/prove/jobs/$ID | jq
 ```
 
+## Agent / client quickstart
+
+To use dinner from another program or agent:
+
+1. **Confirm it's up & which backend:** `GET /health`. The `prover` field is
+   `docker` (real x86_64 proofs) or `companion` (mock unless a remote prover is
+   configured). If the request fails, dinner isn't running.
+2. **Read the contract:** `GET /openapi.json` (OpenAPI 3.1).
+3. **Submit + poll:** `POST /v1/prove` → `{job_id}`; then `GET /v1/prove/jobs/:id`
+   until `status` is `succeeded` (proof in `result`) or `failed` (`error`).
+4. **You must send an already-signed transaction — dinner never signs.** For the
+   **docker** backend the body is:
+   ```json
+   { "network": "mainnet", "payload": { "transaction": <signed invoke-v3 tx> } }
+   ```
+   (`block_number` optional; defaults to the RPC's latest − 2.) See
+   [`docker-prover.md`](docker-prover.md) for that backend's full contract +
+   its RPC-spec-≥0.8 requirement.
+5. Success returns `result.proof` (base64 stwo proof) + `result.proof_facts`.
+
 ## Not on HTTP
 
 Settings (per-network RPC/prover/keys) and storage management are **IPC-only**
