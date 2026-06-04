@@ -59,7 +59,9 @@ To use dinner from another program or agent:
 
 1. **Confirm it's up & which backend:** `GET /health`. The `prover` field is
    `docker` (real x86_64 proofs) or `companion` (mock unless a remote prover is
-   configured). If the request fails, dinner isn't running.
+   configured). **Check `prover_ready`** — for `docker` it's `false` when the
+   Docker daemon is down (start Docker). If the request itself fails, dinner
+   isn't running.
 2. **Read the contract:** `GET /openapi.json` (OpenAPI 3.1).
 3. **Submit + poll:** `POST /v1/prove` → `{job_id}`; then `GET /v1/prove/jobs/:id`
    until `status` is `succeeded` (proof in `result`) or `failed` (`error`).

@@ -130,8 +130,14 @@ impl Prover for DockerProver {
         "docker"
     }
 
+    /// Reflect actual Docker reachability so `/health` doesn't report ready while
+    /// the daemon is down (a quick `docker version` server probe).
     fn ready(&self) -> bool {
-        true
+        std::process::Command::new("docker")
+            .args(["version", "--format", "{{.Server.Version}}"])
+            .output()
+            .map(|o| o.status.success() && !o.stdout.trim_ascii().is_empty())
+            .unwrap_or(false)
     }
 }
 

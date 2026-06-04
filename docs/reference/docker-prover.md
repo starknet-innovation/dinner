@@ -63,7 +63,9 @@ container**.
 
 ## Prerequisites
 
-- Docker running.
+- **Docker daemon running.** `/health` reports `prover_ready: false` when the
+  daemon is unreachable (the backend probes `docker version`), so a healthy
+  HTTP service with `prover_ready: false` means "start Docker".
 - The image is pullable: `docker pull --platform linux/amd64 <image>`
   (`docker login ghcr.io` first if the package is private).
 - The network's `rpc_url` in Settings must return **`state_diff_commitment`** in
