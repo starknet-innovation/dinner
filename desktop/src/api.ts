@@ -1,6 +1,7 @@
 // Thin wrappers over the Tauri IPC commands exposed by src-tauri/src/lib.rs.
 // The companion's own UI talks to the core over IPC; external web apps use the
-// HTTP server (http://127.0.0.1:9909) instead.
+// HTTP server (http://127.0.0.1:9909) instead. Settings (which carry API keys)
+// are IPC-only and never exposed over HTTP.
 
 import { invoke } from "@tauri-apps/api/core";
 
@@ -21,8 +22,28 @@ export interface Activity {
   label?: string;
 }
 
+export interface NetworkConfig {
+  rpc_url: string;
+  prover_url: string;
+  prover_api_key: string;
+}
+
+export interface Settings {
+  mainnet: NetworkConfig;
+  testnet: NetworkConfig;
+}
+
+export interface StorageStats {
+  records: number;
+  bytes: number;
+}
+
 export const api = {
   status: () => invoke<Status>("status"),
   activity: () => invoke<Activity[]>("activity"),
   testProve: () => invoke<string>("test_prove"),
+  getSettings: () => invoke<Settings>("get_settings"),
+  setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
+  storageStats: () => invoke<StorageStats>("storage_stats"),
+  clearStorage: () => invoke<number>("clear_storage"),
 };

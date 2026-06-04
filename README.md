@@ -26,15 +26,32 @@ separate runtime) with a tray + window UI.
 
 | Route | Purpose |
 |---|---|
-| `GET /health` | backend kind + readiness + version (capability probe) |
+| `GET /health` | backend kind + readiness + version + docs link |
+| `GET /openapi.json` | machine-readable API spec (OpenAPI 3.1) for agents |
 | `POST /v1/prove` | enqueue a payload → `{job_id, status, status_url}` |
 | `POST /v1/prove/jobs` | alias of the above (gateway-compatible clients) |
 | `GET /v1/prove/jobs/:id` | poll a job → `{status, result?, error?}` |
 | `GET /v1/activity` | recent proof activity (UI feed) |
 
-Request body for `POST /v1/prove`: either `{ "payload": <any>, "label"?: "…" }`,
-or any object (treated as the payload itself). The proof in `result` is opaque —
-its shape is the backend's concern (e.g. `{ proof, proof_facts, … }`).
+Request body for `POST /v1/prove`: `{ "payload": <any>, "network"?: "mainnet" |
+"testnet", "label"?: "…" }`, or any object (treated as the payload itself,
+network `mainnet`). The proof in `result` is opaque.
+
+**Self-describing:** `GET /openapi.json` returns a full OpenAPI 3.1 document so
+agents/codegen can use dinner without bespoke parsing.
+
+## Networks, settings & storage
+
+dinner proves for **mainnet** and **testnet**. Each network has its own config —
+RPC URL, remote prover URL, and API key — set in the desktop app's **Settings**
+view and persisted to `<data_dir>/settings.json`. When a network has a remote
+prover configured, dinner proves through it; otherwise it returns a mock proof.
+Settings carry secrets, so they are managed over the desktop's trusted IPC only
+and are **never** exposed over the HTTP API.
+
+Every job is recorded to local **storage** (`<data_dir>/storage/`): the received
+payload, the generated proof, and metadata (timestamp, proof-generation time,
+network, status). Storage can be cleared from the Settings view.
 
 ## The proving seam — build now, plug a real backend later
 
@@ -52,10 +69,13 @@ mainnet-invalid proofs; see the prover-toolchain notes.)
 
 | Piece | State |
 |---|---|
-| generic `/v1/prove` + job poll + `/v1/activity` | ✅ working (mock) |
-| `Prover` seam + `MockProver` | ✅ |
-| Tauri desktop app — tray + Status/Activity/Settings (`desktop/`) | ✅ scaffolded (mock) |
-| real x86_64 backend behind the seam | ⛔ later |
+| generic `/v1/prove` + job poll + `/v1/activity` | ✅ working |
+| `Prover` seam — remote when configured per-network, else mock | ✅ |
+| network-aware (mainnet/testnet) + editable per-network settings | ✅ |
+| local storage of payloads/proofs/metadata + clear | ✅ |
+| self-describing API (`GET /openapi.json`, OpenAPI 3.1) | ✅ |
+| Tauri desktop app — tray + Status/Activity/Settings (`desktop/`) | ✅ scaffolded |
+| real x86_64 on-device backend behind the seam | ⛔ later |
 | localhost HTTPS (Plex-style cert), signed installers | ⛔ later |
 
 ## Run

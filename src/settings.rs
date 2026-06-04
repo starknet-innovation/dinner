@@ -1,0 +1,76 @@
+//! User-editable, persisted settings: per-network RPC + remote-prover config.
+//!
+//! These hold secrets (prover API keys), so they are managed only over trusted
+//! channels (the desktop app's IPC), never returned over the permissive HTTP
+//! server. Persisted as JSON under `data_dir/settings.json`.
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+use tokio::sync::RwLock;
+
+/// Proving config for one network.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct NetworkConfig {
+    #[serde(default)]
+    pub rpc_url: String,
+    #[serde(default)]
+    pub prover_url: String,
+    #[serde(default)]
+    pub prover_api_key: String,
+}
+
+/// All networks dinner knows about.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Settings {
+    #[serde(default)]
+    pub mainnet: NetworkConfig,
+    #[serde(default)]
+    pub testnet: NetworkConfig,
+}
+
+pub struct SettingsStore {
+    path: PathBuf,
+    inner: RwLock<Settings>,
+}
+
+impl SettingsStore {
+    /// Load from `path` (missing/corrupt → defaults).
+    pub fn load(path: PathBuf) -> Self {
+        let settings = std::fs::read_to_string(&path)
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default();
+        SettingsStore { path, inner: RwLock::new(settings) }
+    }
+
+    pub async fn get(&self) -> Settings {
+        self.inner.read().await.clone()
+    }
+
+    /// Config for a network name (`mainnet`/`testnet`; `sepolia` aliases testnet).
+    pub async fn for_network(&self, net: &str) -> NetworkConfig {
+        let s = self.inner.read().await;
+        match net {
+            "testnet" | "sepolia" => s.testnet.clone(),
+            _ => s.mainnet.clone(),
+        }
+    }
+
+    /// Replace + persist.
+    pub async fn update(&self, new: Settings) -> std::io::Result<()> {
+        {
+            let mut g = self.inner.write().await;
+            *g = new;
+        }
+        self.save().await
+    }
+
+    async fn save(&self) -> std::io::Result<()> {
+        let s = self.inner.read().await.clone();
+        if let Some(p) = self.path.parent() {
+            std::fs::create_dir_all(p)?;
+        }
+        std::fs::write(&self.path, serde_json::to_string_pretty(&s).unwrap_or_default())
+    }
+}

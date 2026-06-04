@@ -93,3 +93,33 @@ body {
 .badge.succeeded { color: var(--ok); border-color: var(--ok); }
 .badge.failed { color: var(--fail); border-color: var(--fail); }
 .badge.queued { color: var(--muted); }
+
+.net {
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 10px 12px 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.net legend { color: var(--accent); text-transform: capitalize; font-size: 12px; letter-spacing: 0.08em; padding: 0 6px; }
+
+.fld { display: flex; flex-direction: column; gap: 3px; }
+.fld .k { font-size: 12px; }
+.fld input {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 7px 9px;
+  font-size: 13px;
+  font-family: ui-monospace, monospace;
+}
+.fld input:focus { outline: none; border-color: var(--accent); }
+
+.storage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--edge); }
+.storage h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+.btn.danger { background: rgba(248, 81, 73, 0.14); border-color: var(--fail); color: var(--fail); }
+.btn.danger:hover { background: rgba(248, 81, 73, 0.24); }

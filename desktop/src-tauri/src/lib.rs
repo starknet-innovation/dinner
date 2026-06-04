@@ -3,7 +3,7 @@
 //! and exposes IPC commands for the app's own UI — Status, Activity, a test
 //! prove — plus a system tray.
 
-use dinner::{build_state, enqueue_prove, serve, Activity, AppState, Config};
+use dinner::{build_state, enqueue_prove, serve, Activity, AppState, Config, Settings, StorageStats};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
 use tauri::tray::TrayIconBuilder;
 use tauri::{Manager, State};
@@ -31,7 +31,34 @@ async fn activity(state: State<'_, AppState>) -> Result<Vec<Activity>, String> {
 #[tauri::command]
 async fn test_prove(state: State<'_, AppState>) -> Result<String, String> {
     let st = (*state).clone();
-    Ok(enqueue_prove(&st, serde_json::json!({ "demo": true }), Some("ui:test".into())).await)
+    Ok(enqueue_prove(&st, serde_json::json!({ "demo": true }), Some("ui:test".into()), "mainnet".into()).await)
+}
+
+/// Current per-network settings (RPC + remote prover + API keys). Trusted IPC
+/// only — these carry secrets and are never exposed over the HTTP server.
+#[tauri::command]
+async fn get_settings(state: State<'_, AppState>) -> Result<Settings, String> {
+    let settings = state.settings.clone();
+    Ok(settings.get().await)
+}
+
+/// Replace + persist settings.
+#[tauri::command]
+async fn set_settings(state: State<'_, AppState>, settings: Settings) -> Result<(), String> {
+    let store = state.settings.clone();
+    store.update(settings).await.map_err(|e| e.to_string())
+}
+
+/// Aggregate storage usage (records + bytes).
+#[tauri::command]
+async fn storage_stats(state: State<'_, AppState>) -> Result<StorageStats, String> {
+    Ok(state.storage.stats())
+}
+
+/// Delete all stored payloads/proofs; returns how many records were removed.
+#[tauri::command]
+async fn clear_storage(state: State<'_, AppState>) -> Result<u64, String> {
+    Ok(state.storage.clear())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -73,7 +100,15 @@ pub fn run() {
 
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![status, activity, test_prove])
+        .invoke_handler(tauri::generate_handler![
+            status,
+            activity,
+            test_prove,
+            get_settings,
+            set_settings,
+            storage_stats,
+            clear_storage
+        ])
         .run(tauri::generate_context!())
         .expect("error while running dinner desktop");
 }

@@ -48,7 +48,7 @@ export default function App() {
       <main className="body">
         {tab === "status" && <StatusPanel status={status} />}
         {tab === "activity" && <ActivityPanel />}
-        {tab === "settings" && <SettingsPanel status={status} />}
+        {tab === "settings" && <SettingsPanel />}
       </main>
     </div>
   );
