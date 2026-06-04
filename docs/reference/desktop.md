@@ -1,0 +1,62 @@
+# Desktop app reference (Tauri 2)
+
+> Purpose: the installable companion — how it reuses the core, its IPC commands,
+> its UI, and how to build/run it.
+> Status: current as of 2026-06-04 (commit `bb69635`). Not yet built in CI; needs
+> Node + the Tauri toolchain locally.
+
+Location: `desktop/`. The Rust side (`desktop/src-tauri/`) depends on the `dinner`
+core via path and, on launch:
+
+1. starts the core's HTTP server on a background task (external apps prove on
+   `:9909`), and
+2. exposes IPC commands for this app's own UI, plus a system tray (Open/Quit).
+
+UI ↔ core is **IPC**; external apps ↔ core is **HTTP**. One process.
+
+## IPC commands
+
+Defined in `desktop/src-tauri/src/lib.rs`, wrapped in `desktop/src/api.ts`.
+
+| Command | Returns | Purpose |
+|---|---|---|
+| `status` | `{prover, ready, version, bind, url}` | header/status badge |
+| `activity` | `Activity[]` | activity feed |
+| `test_prove` | `job_id` | enqueue a throwaway proof |
+| `get_settings` | `Settings` | load per-network config |
+| `set_settings` | `()` | save + persist per-network config |
+| `storage_stats` | `{records, bytes}` | storage usage |
+| `clear_storage` | `count` | delete all stored records |
+
+Settings/storage commands are **trusted IPC only** — they are deliberately not
+HTTP routes, because settings carry API keys.
+
+## UI
+
+`desktop/src/`:
+
+- `App.tsx` — header (status dot) + tabs.
+- `components/StatusPanel.tsx` — backend/readiness, local endpoint, "Run a test proof".
+- `components/ActivityPanel.tsx` — live job feed (polls `activity`).
+- `components/SettingsPanel.tsx` — editable per-network fields (RPC / prover URL /
+  API key) + the Storage section (usage + Clear).
+- `api.ts` — typed `invoke` wrappers. `styles.css` — theme.
+
+## Build & run
+
+```sh
+cd desktop
+npm install
+npm run tauri icon ./app-icon.png   # one-time: generates required icons
+npm run tauri dev                   # dev window
+npm run tauri build                 # installers in src-tauri/target/release/bundle/
+```
+
+Prereqs: Rust, Node 18+, platform webview deps (see
+https://tauri.app/start/prerequisites/).
+
+## Data location
+
+The desktop app uses the same `<data_dir>` as the core (default `~/.dinner`):
+`settings.json` + `storage/`. See [`core.md`](core.md) and
+[`architecture.md`](../architecture.md).

@@ -56,27 +56,33 @@ network, status). Storage can be cleared from the Settings view.
 ## The proving seam — build now, plug a real backend later
 
 Everything (routes, jobs, UI) is payload-agnostic and sits above one trait,
-[`prover::Prover`]. Today the default backend is `MockProver` (a proving delay +
-a deterministic fake proof), so the whole companion is exercisable end-to-end.
-A real on-device backend swaps in at a single point in `main.rs` (keyed off
-`DINNER_PROVER`) with **no route or UI changes**.
+`prover::Prover`. Today the backend is `CompanionProver`: it proves through a
+network's configured remote prover, or returns a mock proof if none is set — so
+the whole companion is exercisable end-to-end. A real on-device backend swaps in
+at a single point (`build_state`) with **no route or UI changes**.
 
-The first real backend will be the **x86_64 SNIP-36 / stwo** prover, bundled and
-run on-device. (It must be x86_64 — the arm64 stwo 2.2.0 build produces
+The first real on-device backend will be the **x86_64 SNIP-36 / stwo** prover,
+bundled and run locally. (It must be x86_64 — the arm64 stwo 2.2.0 build produces
 mainnet-invalid proofs; see the prover-toolchain notes.)
 
-## Status — spike
+## Documentation
 
-| Piece | State |
-|---|---|
-| generic `/v1/prove` + job poll + `/v1/activity` | ✅ working |
-| `Prover` seam — remote when configured per-network, else mock | ✅ |
-| network-aware (mainnet/testnet) + editable per-network settings | ✅ |
-| local storage of payloads/proofs/metadata + clear | ✅ |
-| self-describing API (`GET /openapi.json`, OpenAPI 3.1) | ✅ |
-| Tauri desktop app — tray + Status/Activity/Settings (`desktop/`) | ✅ scaffolded |
-| real x86_64 on-device backend behind the seam | ⛔ later |
-| localhost HTTPS (Plex-style cert), signed installers | ⛔ later |
+Full docs live in [`docs/`](docs/) — start at the index, [`docs/README.md`](docs/README.md):
+
+- **Reference** (how the code works): [architecture](docs/architecture.md),
+  [core library](docs/reference/core.md), [HTTP API](docs/reference/http-api.md),
+  [desktop app](docs/reference/desktop.md).
+- **Project management** (how the work is run):
+  [process](docs/project/README.md) · [status / what remains](docs/project/status.md) ·
+  [worklog](docs/project/worklog.md) · [decisions](docs/project/decisions.md).
+
+**Before contributing**, read the doc-contribution rules in
+[`docs/README.md`](docs/README.md#how-to-contribute-to-the-docs-rules--follow-these),
+and — for any code/work — the project process in
+[`docs/project/README.md`](docs/project/README.md) (how to log progress and resume).
+
+Current status and the remaining roadmap are tracked in
+[`docs/project/status.md`](docs/project/status.md).
 
 ## Run
 
@@ -88,8 +94,15 @@ curl -s -X POST localhost:9909/v1/prove -d '{"label":"demo","payload":{"x":1}}' 
 
 ## Layout
 
-- `src/config.rs` — env config (core + inert backend settings)
+- `src/lib.rs` — router, server, `build_state`, `enqueue_prove`, HTTP handlers
+- `src/config.rs` — env config (`Config`)
+- `src/settings.rs` — persisted per-network settings (`SettingsStore`)
+- `src/storage.rs` — on-disk payload/proof/metadata records (`Storage`)
+- `src/prover.rs` — the `Prover` seam + `CompanionProver`
+- `src/jobs.rs` — in-memory job store + activity feed
+- `src/openapi.rs` — the OpenAPI 3.1 document
 - `src/state.rs` — shared `AppState`
-- `src/prover.rs` — the `Prover` seam + `MockProver`
-- `src/jobs.rs` — generic job store + activity feed
-- `src/main.rs` — router + the generic prove API
+- `src/main.rs` — headless binary
+- `desktop/` — the Tauri 2 desktop app (reuses the core)
+
+See [`docs/reference/core.md`](docs/reference/core.md) for details.
