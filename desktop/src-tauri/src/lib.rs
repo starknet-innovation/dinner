@@ -5,8 +5,16 @@
 
 use dinner::{build_state, enqueue_prove, serve, Activity, AppState, Config, Settings, StorageStats};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
-use tauri::tray::TrayIconBuilder;
-use tauri::{Manager, State};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, State, WindowEvent};
+
+/// Show + focus the main window (from the tray icon or its menu).
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
 
 /// Backend status for the UI's Status panel.
 #[tauri::command]
@@ -69,7 +77,19 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(state.clone())
+        // Closing the window hides it instead of quitting — the app keeps
+        // running in the menu bar and is reopened from the tray.
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let _ = window.hide();
+                api.prevent_close();
+            }
+        })
         .setup(move |app| {
+            // macOS: run as a menu-bar accessory — no Dock icon, no app switcher.
+            #[cfg(target_os = "macos")]
+            let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
             // Serve the generic prove API to external clients on a background task.
             let st = state.clone();
             let b = bind.clone();
@@ -79,22 +99,29 @@ pub fn run() {
                 }
             });
 
-            // System tray: Open / Quit.
+            // Menu-bar tray: left-click shows the window; right-click opens a
+            // menu with Open / Quit.
             let open = MenuItemBuilder::with_id("open", "Open dinner").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
             let menu = MenuBuilder::new(app).items(&[&open, &quit]).build()?;
             TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
                 .menu(&menu)
+                .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "quit" => app.exit(0),
-                    "open" => {
-                        if let Some(w) = app.get_webview_window("main") {
-                            let _ = w.show();
-                            let _ = w.set_focus();
-                        }
-                    }
+                    "open" => show_main(app),
                     _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main(tray.app_handle());
+                    }
                 })
                 .build(app)?;
 

@@ -14,6 +14,20 @@ core via path and, on launch:
 
 UI ↔ core is **IPC**; external apps ↔ core is **HTTP**. One process.
 
+## Window behavior (menu-bar app)
+
+dinner runs as a **menu-bar app**, not a normal windowed app:
+
+- On macOS the activation policy is `Accessory` — **no Dock icon**, not in the
+  app switcher.
+- **Closing the window hides it** (`CloseRequested` → `hide()` + `prevent_close()`)
+  rather than quitting; the app keeps running in the menu bar.
+- The **tray icon** left-click shows/focuses the window; right-click opens a menu
+  with **Open** / **Quit**. Quit (`app.exit(0)`) is the only thing that exits.
+
+Set in `desktop/src-tauri/src/lib.rs` (`set_activation_policy`, `on_window_event`,
+the `TrayIconBuilder`).
+
 ## IPC commands
 
 Defined in `desktop/src-tauri/src/lib.rs`, wrapped in `desktop/src/api.ts`.
