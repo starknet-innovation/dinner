@@ -104,8 +104,10 @@ pub fn run() {
             let open = MenuItemBuilder::with_id("open", "Open dinner").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
             let menu = MenuBuilder::new(app).items(&[&open, &quit]).build()?;
-            TrayIconBuilder::new()
+            let tray = TrayIconBuilder::with_id("dinner-tray")
                 .icon(app.default_window_icon().unwrap().clone())
+                .icon_as_template(false)
+                .tooltip("dinner")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id().as_ref() {
@@ -124,6 +126,9 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+            // Keep the tray alive for the app's lifetime — if this handle drops,
+            // the menu-bar icon is removed.
+            app.manage(tray);
 
             Ok(())
         })
