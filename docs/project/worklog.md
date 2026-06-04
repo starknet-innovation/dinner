@@ -107,3 +107,16 @@
   set a spec ≥ 0.8 endpoint. `cook_tx.rs` left uncommitted in hexposed-sdk as a
   dev helper.
 - **Next:** Desktop backend-selection toggle (Backlog #1).
+
+## 2026-06-04 — Backend toggle in Settings
+
+- **Did:** Added a persisted `prover_backend` to Settings (companion/docker),
+  editable from the Settings UI. `build_state` reads it (sync) and it overrides
+  the `DINNER_PROVER` env; applied on restart. Added a selector + "restart to
+  apply" note in the UI.
+- **Why:** A packaged app can't rely on a launch-time env var; users need to pick
+  the backend in-app.
+- **Commits:** _(this change)_
+- **Verified:** Core builds; with `prover_backend:"docker"` in settings and no
+  env var, `/health` reports `docker`. UI not compiled (no Node).
+- **Next:** Build the desktop app for real (Backlog #1) / wire a real consumer.

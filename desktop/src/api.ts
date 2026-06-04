@@ -31,6 +31,8 @@ export interface NetworkConfig {
 export interface Settings {
   mainnet: NetworkConfig;
   testnet: NetworkConfig;
+  /** "" (env/default), "companion", or "docker". Applied on restart. */
+  prover_backend: string;
 }
 
 export interface StorageStats {

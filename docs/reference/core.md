@@ -32,10 +32,15 @@ Read from env via `Config::from_env()`:
 ## `settings` — `SettingsStore`
 
 - `NetworkConfig { rpc_url, prover_url, prover_api_key }`
-- `Settings { mainnet, testnet }`
+- `Settings { mainnet, testnet, prover_backend }` — `prover_backend` is `""`
+  (use `DINNER_PROVER` env / default), `"companion"`, or `"docker"`.
 - `SettingsStore::load(path)` — load `settings.json` (missing/corrupt → defaults).
 - `.get()`, `.for_network(net)` (`"testnet"`/`"sepolia"` → testnet, else mainnet),
-  `.update(settings)` (replace + persist).
+  `.update(settings)` (replace + persist), `.prover_backend_blocking()` (sync,
+  for startup wiring).
+
+`build_state` picks the backend from `settings.prover_backend` when set, else
+`Config.prover_backend` (env). Chosen once at startup → changes apply on restart.
 
 Secret-bearing — read/written only via desktop IPC, never over HTTP.
 

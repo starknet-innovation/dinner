@@ -20,13 +20,17 @@ pub struct NetworkConfig {
     pub prover_api_key: String,
 }
 
-/// All networks dinner knows about.
+/// All networks dinner knows about, plus the chosen prover backend.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Settings {
     #[serde(default)]
     pub mainnet: NetworkConfig,
     #[serde(default)]
     pub testnet: NetworkConfig,
+    /// Prover backend: `""` (use the `DINNER_PROVER` env / default), `companion`,
+    /// or `docker`. Applied at startup, so changes take effect on restart.
+    #[serde(default)]
+    pub prover_backend: String,
 }
 
 pub struct SettingsStore {
@@ -46,6 +50,11 @@ impl SettingsStore {
 
     pub async fn get(&self) -> Settings {
         self.inner.read().await.clone()
+    }
+
+    /// Backend choice read synchronously at startup (uncontended). Empty if unset.
+    pub fn prover_backend_blocking(&self) -> String {
+        self.inner.try_read().map(|s| s.prover_backend.clone()).unwrap_or_default()
     }
 
     /// Config for a network name (`mainnet`/`testnet`; `sepolia` aliases testnet).

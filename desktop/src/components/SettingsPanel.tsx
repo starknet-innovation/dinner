@@ -4,6 +4,7 @@ import { api, type Settings, type StorageStats } from "../api";
 const EMPTY: Settings = {
   mainnet: { rpc_url: "", prover_url: "", prover_api_key: "" },
   testnet: { rpc_url: "", prover_url: "", prover_api_key: "" },
+  prover_backend: "",
 };
 
 const NETWORKS = ["mainnet", "testnet"] as const;
@@ -37,6 +38,24 @@ export function SettingsPanel() {
 
   return (
     <div className="panel">
+      <fieldset className="net">
+        <legend>prover backend</legend>
+        <label className="fld">
+          <span className="k">Backend</span>
+          <select
+            value={settings.prover_backend || "companion"}
+            onChange={(e) => {
+              setSettings((s) => ({ ...s, prover_backend: e.target.value }));
+              setSaved(false);
+            }}
+          >
+            <option value="companion">companion — remote when configured, else mock</option>
+            <option value="docker">docker — local x86_64 prover container</option>
+          </select>
+        </label>
+        <p className="hint">Backend changes take effect after you restart dinner.</p>
+      </fieldset>
+
       {NETWORKS.map((net) => (
         <fieldset key={net} className="net">
           <legend>{net}</legend>

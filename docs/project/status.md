@@ -23,6 +23,9 @@
 - **Docker prover backend verified end-to-end** — cooked a real Tx A, proved it
   via the x86_64 container on Apple Silicon (~29 s emulated), ~400 KB stwo proof
   with the mainnet-accepted SNOS hash. Requires an RPC spec ≥ 0.8 endpoint.
+- **Backend toggle in Settings** — persisted `prover_backend` (companion/docker)
+  in `settings.json`, editable from the Settings UI, overrides the
+  `DINNER_PROVER` env; applied on restart.
 
 ## In progress
 
@@ -30,17 +33,15 @@
 
 ## Backlog (roughly prioritized)
 
-1. **Desktop backend selection** — the desktop app reads `DINNER_PROVER` from
-   env; a packaged app needs a persisted setting (UI toggle) to pick docker.
-3. **Build the desktop app for real** — `npm install && npm run tauri dev`,
+1. **Build the desktop app for real** — `npm install && npm run tauri dev`,
    icons, fix any first-build toolchain/API mismatches. (Tray-icon fix landed.)
-4. **Real remote-prover protocol** — `CompanionProver` does a simple sync
+2. **Real remote-prover protocol** — `CompanionProver` does a simple sync
    `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-5. **Native x86_64 bundled prover** — replace the Docker route with a bundled
+3. **Native x86_64 bundled prover** — replace the Docker route with a bundled
    binary (Rosetta path) so Docker is no longer required. The Docker backend is
    built to be removed cleanly when this lands.
-6. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
+4. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
 5. **Tighten HTTP CORS** to the real web origin + Private-Network preflight;
    localhost HTTPS (Plex-style cert) for HTTPS web origins.
 6. **Settings hardening** — consider OS keychain for API keys instead of

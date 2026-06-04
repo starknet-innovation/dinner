@@ -117,6 +117,15 @@ body {
   font-family: ui-monospace, monospace;
 }
 .fld input:focus { outline: none; border-color: var(--accent); }
+.fld select {
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  color: var(--ink);
+  padding: 7px 9px;
+  font-size: 13px;
+}
+.fld select:focus { outline: none; border-color: var(--accent); }
 
 .storage { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--edge); }
 .storage h3 { margin: 0 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }

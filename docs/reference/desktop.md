@@ -52,8 +52,9 @@ HTTP routes, because settings carry API keys.
 - `App.tsx` — header (status dot) + tabs.
 - `components/StatusPanel.tsx` — backend/readiness, local endpoint, "Run a test proof".
 - `components/ActivityPanel.tsx` — live job feed (polls `activity`).
-- `components/SettingsPanel.tsx` — editable per-network fields (RPC / prover URL /
-  API key) + the Storage section (usage + Clear).
+- `components/SettingsPanel.tsx` — prover-backend selector (companion/docker,
+  applied on restart), editable per-network fields (RPC / prover URL / API key),
+  and the Storage section (usage + Clear).
 - `api.ts` — typed `invoke` wrappers. `styles.css` — theme.
 
 ## Build & run
