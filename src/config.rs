@@ -1,43 +1,29 @@
-//! Runtime config, all from env (no secrets baked in). Mirrors the backend's
-//! local-proving knobs (SNIP36_BIN / PROVING_RPC_URL / CHAIN_NAME / STRK token)
-//! so the same toolchain that the backend can run server-side runs here on the
-//! user's machine instead.
+//! Runtime config, all from env (no secrets baked in).
+//!
+//! `dinner` is a generic local proving companion: it proves whatever opaque
+//! payload it is given. The core config is backend-agnostic; the fields under
+//! "prover backend" are consumed only by a concrete backend (e.g. the SNIP-36 /
+//! stwo prover) once one is plugged in behind the [`crate::prover::Prover`] seam.
 
-/// Companion configuration. The proving knobs intentionally match
-/// `hexposed-backend`'s `.env` local-proving block.
 pub struct Config {
     /// Where the localhost daemon binds. Default `127.0.0.1:9909`.
     pub bind_addr: String,
-    /// Base URL of the shared remote backend. Every route this daemon does NOT
-    /// handle locally (reads, leaderboard, tx-status, factory) is proxied here,
-    /// so the user doesn't run an indexer.
-    pub upstream_backend: String,
-
-    // ── Local proving toolchain (see hexposed-sdk LocalProver) ──────────────
-    /// Path to the `snip36` binary.
-    pub snip36_bin: String,
-    /// Working dir to run `snip36` from (must contain its `deps/`).
-    pub snip36_work_dir: Option<String>,
-    /// Optional `.env` passed through to `snip36`.
-    pub snip36_env: Option<String>,
-    /// Chain RPC used to read nonce + reference block.
-    pub starknet_rpc_url: String,
-    /// RPC the prover reads state from (often a separate archival full node).
-    pub proving_rpc_url: String,
-    /// Chain id string, e.g. `SN_MAIN`.
-    pub chain_name: String,
-    /// STRK fee-token address for the virtual OS.
-    pub strk_token: String,
-    /// Directory for tx/proof artifacts.
-    pub output_dir: String,
-
-    /// The account that signs the virtual Tx A on this machine. The web app
-    /// must use THIS as the SNIP-9 OutsideExecution `caller` (exact-match
-    /// caller check), exactly as it uses the remote backend's `prover_account`.
-    pub prover_account_address: String,
-
-    /// Simulated proving delay for `MockProver`, ms (`DINNER_MOCK_PROVE_MS`).
+    /// CORS allow-origin for browser callers. Default `*` (tighten for release).
+    pub web_origin: String,
+    /// Which prover backend to use: `mock` (default) or a real one later.
+    pub prover_backend: String,
+    /// Simulated proving delay for the mock backend, ms (`DINNER_MOCK_PROVE_MS`).
     pub mock_prove_ms: u64,
+
+    // ── Prover-backend config (inert until a real backend is selected) ──────
+    /// Path to the prover binary (e.g. the bundled `stwo-run-and-prove`/`snip36`).
+    pub prover_bin: String,
+    /// Working dir to run the prover from (must contain its `deps/`).
+    pub prover_work_dir: Option<String>,
+    /// RPC the prover reads chain state from.
+    pub proving_rpc_url: String,
+    /// Directory for proof/work artifacts.
+    pub output_dir: String,
 }
 
 impl Config {
@@ -50,28 +36,13 @@ impl Config {
         }
         Config {
             bind_addr: var("DINNER_BIND", "127.0.0.1:9909"),
-            upstream_backend: var("UPSTREAM_BACKEND", ""),
-            snip36_bin: var("SNIP36_BIN", ""),
-            snip36_work_dir: opt("SNIP36_WORK_DIR"),
-            snip36_env: opt("SNIP36_ENV"),
-            starknet_rpc_url: var("STARKNET_RPC_URL", "https://api.cartridge.gg/x/starknet/mainnet"),
-            proving_rpc_url: var("PROVING_RPC_URL", ""),
-            chain_name: var("CHAIN_NAME", "SN_MAIN"),
-            strk_token: var(
-                "STRK_TOKEN",
-                "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
-            ),
-            output_dir: var("DINNER_OUTPUT_DIR", "output"),
-            prover_account_address: var("PROVER_ACCOUNT_ADDRESS", ""),
+            web_origin: var("DINNER_WEB_ORIGIN", "*"),
+            prover_backend: var("DINNER_PROVER", "mock"),
             mock_prove_ms: var("DINNER_MOCK_PROVE_MS", "3000").parse().unwrap_or(3000),
+            prover_bin: var("PROVER_BIN", ""),
+            prover_work_dir: opt("PROVER_WORK_DIR"),
+            proving_rpc_url: var("PROVING_RPC_URL", ""),
+            output_dir: var("DINNER_OUTPUT_DIR", "output"),
         }
-    }
-
-    /// True when the local prover is configured and the binary actually exists.
-    /// The web app reads this via `/health` to decide local-vs-remote proving.
-    pub fn prover_ready(&self) -> bool {
-        !self.snip36_bin.is_empty()
-            && std::path::Path::new(&self.snip36_bin).exists()
-            && !self.proving_rpc_url.is_empty()
     }
 }

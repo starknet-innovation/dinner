@@ -9,9 +9,7 @@ use crate::prover::Prover;
 #[derive(Clone)]
 pub struct AppState {
     pub cfg: Arc<Config>,
-    /// One reused client for proxying reads upstream.
-    pub http: reqwest::Client,
-    /// The proving seam — `MockProver` today, real x86_64 prover later.
+    /// The proving seam — `MockProver` today, a real backend later.
     pub prover: Arc<dyn Prover>,
     /// Async proving jobs + the UI activity feed.
     pub jobs: Arc<Jobs>,
