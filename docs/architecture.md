@@ -77,7 +77,14 @@ Under `<data_dir>` (default `~/.dinner`):
 
 ## Security model
 
+- **dinner never handles a Starknet private key.** It receives **already-signed**
+  transactions and proves them; signing happens in the caller. The prover only
+  validates the signature against on-chain account state (via RPC) and executes.
+  Backends must never accept, store, or pass a real signing key (the Docker
+  backend passes `0x1` dummies only to satisfy an upstream config check, and
+  rejects unsigned transactions).
 - Payloads/secrets stay on-device; only proofs (and, for remote proving, what
   the remote gateway returns) leave the process.
-- API keys live in `settings.json` and are managed via IPC only.
+- API keys (remote-prover auth, not signing keys) live in `settings.json` and are
+  managed via IPC only.
 - The HTTP server binds `127.0.0.1` (localhost) by default.

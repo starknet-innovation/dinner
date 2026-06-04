@@ -48,6 +48,22 @@
 - **Why:** Correctness — only x86_64 proofs verify.
 - **See also:** the wider prover-toolchain notes for the root-cause analysis.
 
+## 2026-06-04 — dinner never handles private keys (signed transactions only)
+
+- **Context:** Proving needs no signing — a transaction is signed once when
+  built, and the prover only validates/executes it. The container's CLI requires
+  account/key env vars only because of a shared config (used by `submit`).
+- **Decision:** dinner **never** holds, accepts, stores, or passes a Starknet
+  private key. Callers submit **already-signed** transactions; backends reject
+  unsigned ones. Any key-requiring upstream surface is satisfied with dummies,
+  never a real key. (Remote-prover **API keys** in settings are auth tokens, not
+  signing keys, and are a separate concern.)
+- **Why:** Minimizes blast radius — a compromised dinner can't move funds or
+  impersonate an account; it can only prove what it's handed. Keep this invariant
+  when wiring any new backend or consumer.
+- **Enforced by:** `src/docker_prover.rs` rejects txs with no `signature` and
+  passes `0x1` dummies for the account/key.
+
 ## 2026-06-04 — Use the x86_64 Docker image as the interim backend
 
 - **Context:** We want real mainnet-valid proofs now; a bundled native x86_64

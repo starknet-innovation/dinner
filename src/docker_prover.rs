@@ -93,6 +93,21 @@ impl Prover for DockerProver {
             .get("transaction")
             .cloned()
             .ok_or("payload missing `transaction` (the signed Tx A)")?;
+        // Invariant: dinner never holds or uses a private key — it proves
+        // ALREADY-SIGNED transactions. Reject anything unsigned up front rather
+        // than letting the prover fail deep inside the container.
+        let signed = tx
+            .get("signature")
+            .and_then(|s| s.as_array())
+            .map(|a| !a.is_empty())
+            .unwrap_or(false);
+        if !signed {
+            return Err(
+                "transaction is not signed (missing/empty `signature`); dinner proves \
+                 pre-signed transactions only and never signs"
+                    .into(),
+            );
+        }
         let block_number = match req.payload.get("block_number").and_then(|v| v.as_u64()) {
             Some(n) => n,
             None => self.latest_block(&net.rpc_url).await?.saturating_sub(2),
@@ -142,10 +157,11 @@ impl DockerProver {
             .arg(&self.platform)
             .arg("-v")
             .arg(format!("{}:/work", dir.display()))
-            // The image's CLI config requires these env vars to be present.
-            // `prove virtual-os` only uses RPC + chain id; account/key are for
-            // the `submit` command, so we pass harmless dummies (the real key
-            // never enters the container).
+            // The image's CLI config requires these env vars to be present, but
+            // `prove virtual-os` only reads RPC + chain id; the account/key are
+            // for the `submit` command. We pass DUMMY (`0x1`) values — dinner
+            // never holds a private key, and none enters the container. Do not
+            // wire a real key here.
             .arg("-e")
             .arg(format!("STARKNET_CHAIN_ID={chain_id}"))
             .arg("-e")
