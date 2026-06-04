@@ -35,6 +35,9 @@ pub struct Config {
     /// must use THIS as the SNIP-9 OutsideExecution `caller` (exact-match
     /// caller check), exactly as it uses the remote backend's `prover_account`.
     pub prover_account_address: String,
+
+    /// Simulated proving delay for `MockProver`, ms (`DINNER_MOCK_PROVE_MS`).
+    pub mock_prove_ms: u64,
 }
 
 impl Config {
@@ -60,6 +63,7 @@ impl Config {
             ),
             output_dir: var("DINNER_OUTPUT_DIR", "output"),
             prover_account_address: var("PROVER_ACCOUNT_ADDRESS", ""),
+            mock_prove_ms: var("DINNER_MOCK_PROVE_MS", "3000").parse().unwrap_or(3000),
         }
     }
 
