@@ -54,8 +54,8 @@ mainnet-invalid proofs; see the prover-toolchain notes.)
 |---|---|
 | generic `/v1/prove` + job poll + `/v1/activity` | ✅ working (mock) |
 | `Prover` seam + `MockProver` | ✅ |
+| Tauri desktop app — tray + Status/Activity/Settings (`desktop/`) | ✅ scaffolded (mock) |
 | real x86_64 backend behind the seam | ⛔ later |
-| Tauri app — tray + status/activity/settings UI | ⛔ next |
 | localhost HTTPS (Plex-style cert), signed installers | ⛔ later |
 
 ## Run

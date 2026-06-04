@@ -1,0 +1,22 @@
+[package]
+name = "dinner-desktop"
+version = "0.1.0"
+edition = "2021"
+description = "dinner — generic local proving companion (desktop app)"
+
+[lib]
+name = "dinner_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+# The proving companion core (HTTP server, jobs, prover seam) lives in the
+# `dinner` crate at the repo root; the desktop app reuses it directly.
+dinner = { path = "../.." }
