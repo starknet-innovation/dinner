@@ -142,8 +142,20 @@ impl DockerProver {
             .arg(&self.platform)
             .arg("-v")
             .arg(format!("{}:/work", dir.display()))
+            // The image's CLI config requires these env vars to be present.
+            // `prove virtual-os` only uses RPC + chain id; account/key are for
+            // the `submit` command, so we pass harmless dummies (the real key
+            // never enters the container).
             .arg("-e")
             .arg(format!("STARKNET_CHAIN_ID={chain_id}"))
+            .arg("-e")
+            .arg(format!("STARKNET_RPC_URL={rpc_url}"))
+            .arg("-e")
+            .arg(format!("STARKNET_STRK_TOKEN={strk}"))
+            .arg("-e")
+            .arg("STARKNET_ACCOUNT_ADDRESS=0x1")
+            .arg("-e")
+            .arg("STARKNET_PRIVATE_KEY=0x1")
             .arg(&self.image)
             .args([
                 "prove",

@@ -87,3 +87,23 @@
 - **Verified:** Core builds; backend selection + no-RPC error path smoke-tested.
   **Container run NOT yet verified** (no Docker in sandbox).
 - **Next:** User verifies end-to-end (pull image, set RPC, prove a real Tx A).
+
+## 2026-06-04 — Docker route verified end-to-end
+
+- **Did:** Pulled the x86_64 image; cooked a fresh Tx A (0-STRK self-transfer
+  signed by the mainnet prover account, nonce 0x2) via a throwaway SDK example
+  (`hexposed-sdk/.../examples/cook_tx.rs`); proved it through dinner's Docker
+  backend. Fixed two container-env gaps along the way: the CLI requires
+  `STARKNET_RPC_URL` + `STARKNET_ACCOUNT_ADDRESS` + `STARKNET_PRIVATE_KEY`
+  (passed RPC for real, dummies for the account/key — real key never enters the
+  container); and the proving RPC must be **spec ≥ 0.8** (lava's plain endpoint
+  lacked `state_diff_commitment`; switched to an Alchemy `v0_10` endpoint).
+- **Why:** Confirm the interim real-proving path actually works on Apple Silicon.
+- **Result:** ✅ ~400 KB stwo proof in ~29 s (emulated); `proof_facts[2]` =
+  `0x3e98c2d7…` (mainnet-accepted SNOS hash). Storage record persisted with
+  `prove_ms`.
+- **Commits:** _(this change — docker_prover.rs env vars + docs)_
+- **Notes:** User's `~/.dinner` mainnet RPC (lava) is too old for proving — must
+  set a spec ≥ 0.8 endpoint. `cook_tx.rs` left uncommitted in hexposed-sdk as a
+  dev helper.
+- **Next:** Desktop backend-selection toggle (Backlog #1).

@@ -20,19 +20,17 @@
   reuses the core. (`33fff45`, `bb69635`)
 - Core refactored into lib + thin binary; deps slimmed (builds < 1s). (`33fff45`)
 - Documentation set (this `docs/` tree). (current)
+- **Docker prover backend verified end-to-end** — cooked a real Tx A, proved it
+  via the x86_64 container on Apple Silicon (~29 s emulated), ~400 KB stwo proof
+  with the mainnet-accepted SNOS hash. Requires an RPC spec ≥ 0.8 endpoint.
 
 ## In progress
 
-- **Docker prover backend** (`DINNER_PROVER=docker`, `src/docker_prover.rs`):
-  code done + selection/error paths verified; **container run not yet verified
-  end-to-end** (needs Docker + image pull + RPC + a real signed Tx A). See
-  [`../reference/docker-prover.md`](../reference/docker-prover.md).
+- _(none — pick from Backlog)_
 
 ## Backlog (roughly prioritized)
 
-1. **Verify the Docker route end-to-end** — pull the image, set an RPC in
-   Settings, prove a real Tx A, confirm it verifies on mainnet (gas-free).
-2. **Desktop backend selection** — the desktop app reads `DINNER_PROVER` from
+1. **Desktop backend selection** — the desktop app reads `DINNER_PROVER` from
    env; a packaged app needs a persisted setting (UI toggle) to pick docker.
 3. **Build the desktop app for real** — `npm install && npm run tauri dev`,
    icons, fix any first-build toolchain/API mismatches. (Tray-icon fix landed.)

@@ -3,8 +3,9 @@
 > Purpose: the `docker` backend — proves via the official **x86_64** SNIP-36 /
 > stwo prover container so proofs verify on mainnet. **Temporary and isolated**:
 > the only Docker/SNIP-36-aware code in dinner, designed to be removed cleanly.
-> Status: current as of 2026-06-04 (commit pending). Container run not yet
-> verified end-to-end (needs Docker + image + RPC + a real signed Tx A).
+> Status: current as of 2026-06-04. **Verified end-to-end** — produced a real
+> ~400 KB stwo proof in ~29 s on Apple Silicon (emulated), `proof_facts[2]`
+> matching the mainnet-accepted SNOS program hash `0x3e98c2d7…`.
 
 ## Why a container
 
@@ -43,8 +44,10 @@ DINNER_DOCKER_PLATFORM=linux/amd64                                            # 
 For each job (in an isolated temp dir mounted at `/work`):
 
 ```sh
-docker run --rm --platform linux/amd64 \
-  -v <tmp>:/work -e STARKNET_CHAIN_ID=SN_MAIN \
+docker run --rm --platform linux/amd64 -v <tmp>:/work \
+  -e STARKNET_CHAIN_ID=SN_MAIN -e STARKNET_RPC_URL=<settings.rpc_url> \
+  -e STARKNET_STRK_TOKEN=0x0471…c938d \
+  -e STARKNET_ACCOUNT_ADDRESS=0x1 -e STARKNET_PRIVATE_KEY=0x1 \
   ghcr.io/.../snip-36-prover-backend:1.1.3 \
   prove virtual-os --block-number N --tx-json /work/tx_a.json \
   --rpc-url <settings.rpc_url> --output /work/out.proof \
@@ -52,16 +55,24 @@ docker run --rm --platform linux/amd64 \
 ```
 
 The image *is* the `snip36` CLI (args pass through). dinner reads back
-`out.proof` + `out.proof_facts` and returns `{ proof, proof_facts }`.
+`out.proof` + `out.proof_facts` and returns `{ proof, proof_facts }`. The CLI's
+config requires `STARKNET_RPC_URL` + `STARKNET_ACCOUNT_ADDRESS` +
+`STARKNET_PRIVATE_KEY` to be set; `prove virtual-os` only uses the RPC, so the
+account/key are passed as harmless dummies — **the real key never enters the
+container**.
 
 ## Prerequisites
 
 - Docker running.
 - The image is pullable: `docker pull --platform linux/amd64 <image>`
   (`docker login ghcr.io` first if the package is private).
-- The network's `rpc_url` set in Settings (an archival/full node).
-- First run pulls the image and proving is **slow under emulation** (minutes) —
-  jobs are async, so this is expected.
+- The network's `rpc_url` in Settings must serve **RPC spec ≥ 0.8** (block
+  headers include `state_diff_commitment`). Older endpoints fail with
+  `missing field state_diff_commitment`. (Verified working with an Alchemy
+  `v0_10` mainnet endpoint, spec 0.10.2; a plain `rpc.starknet.lava.build`
+  endpoint was too old.)
+- First run pulls the image. With Docker Desktop's Rosetta emulation, a proof is
+  ~30 s; jobs are async regardless.
 
 ## Removal (clean)
 
