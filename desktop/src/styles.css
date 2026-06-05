@@ -94,6 +94,29 @@ body {
 .badge.failed { color: var(--fail); border-color: var(--fail); }
 .badge.queued { color: var(--muted); }
 
+.proof { list-style: none; }
+.feed-row.clickable { cursor: pointer; }
+.feed-row.clickable:hover { border-color: var(--muted); }
+.chip {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  color: var(--muted);
+}
+.detail {
+  margin: -2px 0 2px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+}
+.detail .row { padding: 4px 0; }
+.detail .row:last-child { border-bottom: none; }
+
 .net {
   border: 1px solid var(--edge);
   border-radius: 8px;

@@ -40,6 +40,29 @@ export interface StorageStats {
   bytes: number;
 }
 
+export interface ProofSummary {
+  job_id: string;
+  label?: string;
+  network: string;
+  created_at_ms: number;
+  prove_ms: number;
+  status: JobStatus;
+  proof_bytes: number;
+  error?: string;
+}
+
+export interface ProofRecord {
+  job_id: string;
+  label?: string;
+  network: string;
+  created_at_ms: number;
+  prove_ms: number;
+  status: JobStatus;
+  payload: unknown;
+  proof?: { proof?: string; proof_facts?: string[]; l2_to_l1_messages?: unknown[] };
+  error?: string;
+}
+
 export const api = {
   status: () => invoke<Status>("status"),
   activity: () => invoke<Activity[]>("activity"),
@@ -48,4 +71,6 @@ export const api = {
   setSettings: (settings: Settings) => invoke<void>("set_settings", { settings }),
   storageStats: () => invoke<StorageStats>("storage_stats"),
   clearStorage: () => invoke<number>("clear_storage"),
+  listProofs: () => invoke<ProofSummary[]>("list_proofs"),
+  proofDetail: (jobId: string) => invoke<ProofRecord | null>("proof_detail", { jobId }),
 };

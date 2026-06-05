@@ -159,3 +159,18 @@
 - **Commits:** _(this change)_
 - **Next:** real `tauri build` + validate the runner launches from the installed
   `.app` (exec bit / macOS signing); per-platform staging.
+
+## 2026-06-05 — Activity tab shows generated proofs
+
+- **Did:** Wired the Activity tab to the persistent storage records (not just the
+  live job feed). `Storage::list()` returns per-proof metadata (newest first) and
+  `get_record()` the full record; exposed as IPC `list_proofs` / `proof_detail`.
+  The tab now shows each generated proof — status, network, proof-generation time,
+  size, time-ago — with a click-to-expand detail (timestamp, proof_facts count,
+  L2→L1 message count), plus any in-progress jobs at the top from the live feed.
+- **Why:** Make the generated proofs explorable (was stats-only).
+- **Verified:** core builds; confirmed real stored records carry the exact fields
+  the list extracts (e.g. succeeded/mainnet/27.6s/388 KB/8 facts). Frontend not
+  compiled here (no Node/Tauri).
+- **Commits:** _(this change)_
+- **Next:** first real desktop build to see it live.

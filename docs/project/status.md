@@ -54,7 +54,9 @@
 6. **Settings hardening** — consider OS keychain for API keys instead of
    plaintext `settings.json`.
 7. **Signed installers** + auto-update.
-8. **Storage browser** — make stored records explorable (currently stats-only).
+8. ~~Storage browser~~ — **done**: the Activity tab lists generated proofs
+   (status, network, gen-time, size, time) with an expandable detail; full
+   payload/proof blobs remain on disk, surfaced as metadata + counts.
 
 ## Known risks / external blockers
 

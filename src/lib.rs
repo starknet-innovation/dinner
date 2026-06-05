@@ -33,7 +33,7 @@ pub use jobs::{Activity, Job, JobStatus, Jobs};
 pub use prover::{CompanionProver, Prover, ProveRequest, ProveResult};
 pub use settings::{NetworkConfig, Settings, SettingsStore};
 pub use state::AppState;
-pub use storage::{ProofRecord, Storage, StorageStats};
+pub use storage::{ProofRecord, ProofSummary, Storage, StorageStats};
 
 /// Build shared state: load settings + open storage under `data_dir`, and wire
 /// the network-aware prover.

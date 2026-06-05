@@ -41,6 +41,8 @@ Defined in `desktop/src-tauri/src/lib.rs`, wrapped in `desktop/src/api.ts`.
 | `set_settings` | `()` | save + persist per-network config |
 | `storage_stats` | `{records, bytes}` | storage usage |
 | `clear_storage` | `count` | delete all stored records |
+| `list_proofs` | `ProofSummary[]` | generated proofs (metadata, newest first) — Activity list |
+| `proof_detail` | `ProofRecord?` | full record for one job — Activity detail |
 
 Settings/storage commands are **trusted IPC only** — they are deliberately not
 HTTP routes, because settings carry API keys.
@@ -51,7 +53,10 @@ HTTP routes, because settings carry API keys.
 
 - `App.tsx` — header (status dot) + tabs.
 - `components/StatusPanel.tsx` — backend/readiness, local endpoint, "Run a test proof".
-- `components/ActivityPanel.tsx` — live job feed (polls `activity`).
+- `components/ActivityPanel.tsx` — generated proofs from storage (status,
+  network, proof-generation time, size, time-ago; click a row for detail —
+  timestamp, proof_facts/L2→L1 counts) via `list_proofs`/`proof_detail`, plus
+  any in-progress jobs from the live `activity` feed at the top.
 - `components/SettingsPanel.tsx` — prover-backend selector (companion/docker,
   applied on restart), editable per-network fields (RPC / prover URL / API key),
   and the Storage section (usage + Clear).

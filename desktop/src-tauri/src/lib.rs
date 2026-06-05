@@ -63,6 +63,21 @@ async fn storage_stats(state: State<'_, AppState>) -> Result<StorageStats, Strin
     Ok(state.storage.stats())
 }
 
+/// Metadata for every generated proof, newest first (Activity list).
+#[tauri::command]
+async fn list_proofs(state: State<'_, AppState>) -> Result<Vec<dinner::ProofSummary>, String> {
+    Ok(state.storage.list())
+}
+
+/// Full record (payload + proof + metadata) for one proof — Activity detail view.
+#[tauri::command]
+async fn proof_detail(
+    state: State<'_, AppState>,
+    job_id: String,
+) -> Result<Option<dinner::ProofRecord>, String> {
+    Ok(state.storage.get_record(&job_id))
+}
+
 /// Delete all stored payloads/proofs; returns how many records were removed.
 #[tauri::command]
 async fn clear_storage(state: State<'_, AppState>) -> Result<u64, String> {
@@ -159,7 +174,9 @@ pub fn run() {
             get_settings,
             set_settings,
             storage_stats,
-            clear_storage
+            clear_storage,
+            list_proofs,
+            proof_detail
         ])
         .run(tauri::generate_context!())
         .expect("error while running dinner desktop");

@@ -30,11 +30,28 @@ pub struct ProofRecord {
     pub error: Option<String>,
 }
 
-/// Aggregate storage usage (the only thing surfaced to the UI for now).
+/// Aggregate storage usage.
 #[derive(Clone, Debug, Serialize)]
 pub struct StorageStats {
     pub records: u64,
     pub bytes: u64,
+}
+
+/// Lightweight metadata for one stored proof — for the Activity list (no heavy
+/// payload/proof blobs).
+#[derive(Clone, Debug, Serialize)]
+pub struct ProofSummary {
+    pub job_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub network: String,
+    pub created_at_ms: u128,
+    pub prove_ms: u128,
+    pub status: String,
+    /// Size of the proof blob in bytes (0 if none).
+    pub proof_bytes: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 pub struct Storage {
@@ -68,6 +85,55 @@ impl Storage {
             }
         }
         StorageStats { records, bytes }
+    }
+
+    /// Metadata for every stored proof, newest first (for the Activity list).
+    pub fn list(&self) -> Vec<ProofSummary> {
+        let mut out = Vec::new();
+        if let Ok(rd) = std::fs::read_dir(&self.dir) {
+            for e in rd.flatten() {
+                if !e.path().extension().map(|x| x == "json").unwrap_or(false) {
+                    continue;
+                }
+                if let Some(rec) = std::fs::read_to_string(e.path())
+                    .ok()
+                    .and_then(|s| serde_json::from_str::<ProofRecord>(&s).ok())
+                {
+                    let proof_bytes = rec
+                        .proof
+                        .as_ref()
+                        .and_then(|p| p.get("proof"))
+                        .and_then(|p| p.as_str())
+                        .map(|s| s.len())
+                        .unwrap_or(0);
+                    out.push(ProofSummary {
+                        job_id: rec.job_id,
+                        label: rec.label,
+                        network: rec.network,
+                        created_at_ms: rec.created_at_ms,
+                        prove_ms: rec.prove_ms,
+                        status: rec.status,
+                        proof_bytes,
+                        error: rec.error,
+                    });
+                }
+            }
+        }
+        out.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms));
+        out
+    }
+
+    /// The full record for one job (payload + proof + metadata), for a detail view.
+    pub fn get_record(&self, job_id: &str) -> Option<ProofRecord> {
+        // Guard against path traversal — job ids are simple tokens.
+        if job_id.is_empty()
+            || !job_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
+        {
+            return None;
+        }
+        std::fs::read_to_string(self.dir.join(format!("{job_id}.json")))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok())
     }
 
     /// Delete all stored records; returns how many were removed.
