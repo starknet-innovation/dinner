@@ -137,14 +137,38 @@ pub async fn enqueue_prove(
 // ── HTTP handlers ───────────────────────────────────────────────────────────
 
 async fn health(State(st): State<AppState>) -> Json<Value> {
+    let s = st.settings.get().await;
     Json(json!({
         "service": "dinner",
         "version": env!("CARGO_PKG_VERSION"),
         "prover": st.prover.kind(),
         "prover_ready": st.prover.ready(),
+        "data_dir": st.cfg.data_dir,
+        "pid": std::process::id(),
+        // Non-secret config echo so you can tell which process/config is on this
+        // port. Host only (the full rpc_url may embed an API key) — never keys.
+        "networks": {
+            "mainnet": net_info(&s.mainnet),
+            "testnet": net_info(&s.testnet),
+        },
         "docs": "/openapi.json",
         "usage": "/",
     }))
+}
+
+/// Non-secret view of a network's config for `/health`.
+fn net_info(c: &NetworkConfig) -> Value {
+    json!({
+        "rpc_host": host_of(&c.rpc_url),
+        "rpc_configured": !c.rpc_url.is_empty(),
+        "remote_prover_host": host_of(&c.prover_url),
+        "remote_prover_configured": !c.prover_url.is_empty(),
+    })
+}
+
+/// Host[:port] of a URL — scheme/path/query dropped, so no embedded key leaks.
+fn host_of(url: &str) -> String {
+    url.split("://").nth(1).unwrap_or(url).split('/').next().unwrap_or("").to_string()
 }
 
 /// `GET /` — self-describing usage, so a client/agent pointed at the base URL

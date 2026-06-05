@@ -50,7 +50,7 @@ impl NativeProver {
             settings,
             bin: PathBuf::from(bin),
             work_dir: PathBuf::from(work_dir),
-            http: reqwest::Client::new(),
+            http: snip36::http_client(),
             seq: AtomicU64::new(0),
         }
     }

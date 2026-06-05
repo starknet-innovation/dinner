@@ -15,6 +15,11 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 async-trait = "0.1"
 
+# Unix-only: kill the prover's process group (reap the runner it spawns) on
+# timeout/failure so it can't leak its port (incident 4 in the rpc-resilience brief).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # The desktop (Tauri) app is its own crate under desktop/src-tauri; keep it out
 # of this crate's workspace so `cargo build` here stays lean and toolchain-free.
 [workspace]

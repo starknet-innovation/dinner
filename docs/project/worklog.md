@@ -246,3 +246,25 @@
 - **Verified:** core builds; a native prove succeeded with `started_at_ms`
   populated and ran on an assigned port (no 9900 collision).
 - **Commits:** _(this change)_
+
+## 2026-06-05 — RPC resilience: incidents 1–4 from the brief (dinner-side)
+
+- **#1 error clarity:** shared `snip36::http_client()` with `redirect::Policy::none()`
+  (a 301 no longer silently turns the JSON-RPC POST into a GET); `rpc_call()` now
+  reports redirects, non-2xx (status + body snippet), and non-JSON bodies;
+  `classify_prover_error()` maps CLI failures (429 / state_diff_commitment / port)
+  to actionable job errors. Verified: an `http://` 301 RPC fails fast with a clear
+  "use the https URL" message instead of `expected value at line 1 column 1`.
+- **#2 settings reload:** `SettingsStore` reloads `settings.json` on `get()`/
+  `for_network()` when its mtime changes — external edits + desktop IPC writes
+  both take effect with no restart. Verified live via `/health`.
+- **#3 /health config echo:** adds `data_dir`, `pid`, and per-network `rpc_host`/
+  `rpc_configured` (+ remote prover) — **host only, never the full URL/keys**
+  (would leak over permissive-CORS HTTP). Tells you which process/config owns the port.
+- **#4 process-group + timeout:** native/docker run in their own process group
+  (unix); `run_and_parse` times out (`DINNER_PROVE_TIMEOUT_SECS`, default 900) and
+  kills the group on timeout/failure so the runner can't outlive the job and leak
+  its port. (Free-port-per-prove landed earlier in `ecdd8ba`.) libc dep, unix-only.
+- **Verified:** happy-path native prove still succeeds through the new spawn path.
+- **Next:** the upstream root fix — retry/backoff + rate-limit + class caching in
+  the prover stack's RPC client → PR to `snip-36-prover-backend`.

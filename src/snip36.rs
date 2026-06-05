@@ -6,6 +6,7 @@
 //! virtual-os` (a local binary vs a container).
 
 use std::path::Path;
+use std::time::Duration;
 
 use serde_json::{json, Value};
 
@@ -14,6 +15,79 @@ use crate::settings::SettingsStore;
 
 pub const STRK_FEE_TOKEN: &str =
     "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d";
+
+/// Shared HTTP client for RPC preflight + remote proving.
+///
+/// Redirects are **not** followed: a JSON-RPC POST that 301s (e.g. `http://`→
+/// `https://`) gets silently turned into a GET per RFC, the node returns
+/// non-JSON, and preflight failed with an opaque decode error. With no-follow we
+/// see the 3xx and report it. Only a connect timeout is set (not a request
+/// timeout) so slow remote proves aren't cut off; quick RPC calls set their own.
+pub fn http_client() -> reqwest::Client {
+    reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(10))
+        .build()
+        .unwrap_or_default()
+}
+
+/// First ~300 chars of a body/stderr, trimmed — enough to diagnose, bounded.
+fn snippet(s: &str) -> String {
+    s.trim().chars().take(300).collect()
+}
+
+/// A JSON-RPC call with explicit handling of redirects, non-2xx, and non-JSON
+/// bodies (each of which previously surfaced as `expected value at line 1
+/// column 1` with no context).
+async fn rpc_call(http: &reqwest::Client, rpc: &str, method: &str, params: Value) -> Result<Value, String> {
+    let resp = http
+        .post(rpc)
+        .json(&json!({ "jsonrpc": "2.0", "id": 1, "method": method, "params": params }))
+        .timeout(Duration::from_secs(15))
+        .send()
+        .await
+        .map_err(|e| format!("rpc {method}: request failed ({e})"))?;
+    let status = resp.status();
+    if status.is_redirection() {
+        let loc = resp
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("?");
+        return Err(format!(
+            "rpc {method}: rpc_url returned {status} → {loc}. JSON-RPC needs the final URL — \
+             set the https URL directly in Settings (a 301 silently turns the POST into a GET)."
+        ));
+    }
+    let text = resp.text().await.map_err(|e| format!("rpc {method}: reading body failed ({e})"))?;
+    if !status.is_success() {
+        return Err(format!("rpc {method}: HTTP {status}: {}", snippet(&text)));
+    }
+    serde_json::from_str::<Value>(&text)
+        .map_err(|e| format!("rpc {method}: non-JSON response ({e}); body: {}", snippet(&text)))
+}
+
+/// Map a known prover-CLI failure to an actionable message; else return the raw
+/// stderr. Lets a driving agent react instead of staring at a backtrace.
+pub fn classify_prover_error(stderr: &str) -> String {
+    let low = stderr.to_lowercase();
+    if low.contains("429") || low.contains("too many requests") || low.contains("rpc provider error") {
+        format!(
+            "upstream RPC throttled (HTTP 429 / provider error) — proving fetches lots of state; \
+             use a higher-quota RPC in Settings. raw: {}",
+            snippet(stderr)
+        )
+    } else if low.contains("state_diff_commitment") {
+        format!(
+            "RPC too old (missing `state_diff_commitment`) — needs a spec ≥0.10 endpoint. raw: {}",
+            snippet(stderr)
+        )
+    } else if low.contains("port") && low.contains("already in use") {
+        format!("prover port in use (stale runner) — retry; dinner picks a fresh port per prove. raw: {}", snippet(stderr))
+    } else {
+        format!("prover failed: {}", snippet(stderr))
+    }
+}
 
 /// `(chain_id, strk_fee_token)` for a network name.
 pub fn net_params(network: &str) -> (&'static str, &'static str) {
@@ -109,16 +183,7 @@ pub fn parse_outputs(dir: &Path) -> Result<ProveResult, String> {
 }
 
 async fn latest_block(http: &reqwest::Client, rpc: &str) -> Result<u64, String> {
-    let body = json!({"jsonrpc":"2.0","id":1,"method":"starknet_blockNumber","params":[]});
-    let v: Value = http
-        .post(rpc)
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| format!("rpc blockNumber failed: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("rpc blockNumber decode: {e}"))?;
+    let v = rpc_call(http, rpc, "starknet_blockNumber", json!([])).await?;
     v.get("result")
         .and_then(|r| r.as_u64())
         .ok_or_else(|| format!("rpc blockNumber: unexpected response {v}"))
@@ -133,19 +198,7 @@ async fn check_nonce(http: &reqwest::Client, rpc: &str, tx: &Value, block: u64) 
     ) else {
         return Ok(()); // can't check without sender + nonce
     };
-    let body = json!({
-        "jsonrpc":"2.0","id":1,"method":"starknet_getNonce",
-        "params":[{"block_number": block}, sender]
-    });
-    let v: Value = http
-        .post(rpc)
-        .json(&body)
-        .send()
-        .await
-        .map_err(|e| format!("rpc getNonce failed: {e}"))?
-        .json()
-        .await
-        .map_err(|e| format!("rpc getNonce decode: {e}"))?;
+    let v = rpc_call(http, rpc, "starknet_getNonce", json!([{ "block_number": block }, sender])).await?;
     let Some(chain_nonce) = v.get("result").and_then(|r| r.as_str()) else {
         return Ok(()); // RPC didn't return a nonce; let the prover surface it
     };

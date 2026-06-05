@@ -43,7 +43,7 @@ impl DockerProver {
                 "ghcr.io/starknet-innovation/snip-36-prover-backend:1.1.3",
             ),
             platform: var("DINNER_DOCKER_PLATFORM", "linux/amd64"),
-            http: reqwest::Client::new(),
+            http: snip36::http_client(),
             seq: AtomicU64::new(0),
         }
     }
@@ -110,21 +110,51 @@ impl Prover for DockerProver {
 }
 
 /// Run a configured `prove virtual-os` command and parse its outputs from `dir`.
+///
+/// Runs the CLI in its own process group (unix) with a timeout
+/// (`DINNER_PROVE_TIMEOUT_SECS`, default 900): on timeout or failure the whole
+/// group is killed, so the runner the CLI spawns can't outlive the job and leak
+/// its port. Recognized failures get a friendly message via `classify_prover_error`.
 pub(crate) async fn run_and_parse(
     mut cmd: tokio::process::Command,
     dir: &std::path::Path,
     launch_hint: &str,
 ) -> Result<ProveResult, String> {
-    let output = cmd
-        .output()
-        .await
-        .map_err(|e| format!("failed to launch prover ({launch_hint}): {e}"))?;
+    let secs: u64 = std::env::var("DINNER_PROVE_TIMEOUT_SECS")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(900);
+
+    cmd.stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
+    cmd.kill_on_drop(true); // reap the direct child if we bail
+    #[cfg(unix)]
+    cmd.process_group(0); // child leads its own group so we can reap grandchildren
+
+    let child = cmd.spawn().map_err(|e| format!("failed to launch prover ({launch_hint}): {e}"))?;
+    #[cfg(unix)]
+    let pgid = child.id().map(|p| p as i32);
+    #[cfg(unix)]
+    let kill_group = || {
+        if let Some(pg) = pgid {
+            unsafe { libc::kill(-pg, libc::SIGKILL) };
+        }
+    };
+
+    let output = match tokio::time::timeout(std::time::Duration::from_secs(secs), child.wait_with_output()).await {
+        Ok(Ok(o)) => o,
+        Ok(Err(e)) => return Err(format!("prover wait failed: {e}")),
+        Err(_) => {
+            #[cfg(unix)]
+            kill_group();
+            return Err(format!("prover timed out after {secs}s (killed)"));
+        }
+    };
+
     if !output.status.success() {
-        return Err(format!(
-            "prover exited {}: {}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
+        // Reap any runner the CLI may have orphaned on failure.
+        #[cfg(unix)]
+        kill_group();
+        return Err(snip36::classify_prover_error(&String::from_utf8_lossy(&output.stderr)));
     }
     snip36::parse_outputs(dir)
 }

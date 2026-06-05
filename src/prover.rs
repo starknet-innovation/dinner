@@ -48,7 +48,7 @@ pub struct CompanionProver {
 
 impl CompanionProver {
     pub fn new(settings: Arc<SettingsStore>, mock_delay_ms: u64) -> Self {
-        CompanionProver { settings, http: reqwest::Client::new(), mock_delay_ms }
+        CompanionProver { settings, http: crate::snip36::http_client(), mock_delay_ms }
     }
 }
 
