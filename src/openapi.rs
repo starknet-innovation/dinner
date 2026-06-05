@@ -92,7 +92,9 @@ managed only in the desktop app and are never exposed over this API."
                 "docs": { "type": "string" }
             } },
             "ProveRequest": { "type": "object", "properties": {
-                "payload": { "description": "opaque payload to prove (any JSON)" },
+                "payload": {
+                    "description": "Payload to prove. For the docker backend: { \"transaction\": <signed invoke-v3 Tx A>, \"block_number\"?: <integer> }. block_number pins the reference block; omit to auto-select (RPC latest − 2). The virtual tx nonce must equal the account nonce at that block."
+                },
                 "network": { "type": "string", "enum": ["mainnet", "testnet"], "default": "mainnet" },
                 "label": { "type": "string", "description": "optional label for the activity feed" }
             } },
@@ -105,7 +107,9 @@ managed only in the desktop app and are never exposed over this API."
                 "job_id": { "type": "string" },
                 "status": { "type": "string", "enum": ["queued", "proving", "succeeded", "failed"] },
                 "label": { "type": "string" },
-                "result": { "description": "the proof, present when succeeded" },
+                "result": {
+                    "description": "present when succeeded. For the docker backend: { proof: string, proof_facts: string[], l2_to_l1_messages: [{from_address, to_address, payload}] }"
+                },
                 "error": { "type": "string", "description": "present when failed" }
             } },
             "Activity": { "type": "object", "properties": {

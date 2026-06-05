@@ -68,12 +68,21 @@ To use dinner from another program or agent:
 4. **You must send an already-signed transaction — dinner never signs.** For the
    **docker** backend the body is:
    ```json
-   { "network": "mainnet", "payload": { "transaction": <signed invoke-v3 tx> } }
+   {
+     "network": "mainnet",
+     "payload": {
+       "transaction":  { /* signed invoke-v3 Tx A */ },
+       "block_number": 1234567
+     }
+   }
    ```
-   (`block_number` optional; defaults to the RPC's latest − 2.) See
-   [`docker-prover.md`](docker-prover.md) for that backend's full contract +
-   its RPC-spec-≥0.8 requirement.
-5. Success returns `result.proof` (base64 stwo proof) + `result.proof_facts`.
+   `block_number` is optional (omit → RPC latest − 2). When you include it, the
+   virtual tx's nonce must match the account nonce **at that exact block** —
+   dinner runs a preflight check and returns a clear error if they differ.
+   See [`docker-prover.md`](docker-prover.md) for the full payload + result shape
+   and the RPC-spec-≥0.8 requirement.
+5. Success returns `result.proof`, `result.proof_facts`, and
+   `result.l2_to_l1_messages` (the messages the contract emitted; `[]` if none).
 
 ## Not on HTTP
 

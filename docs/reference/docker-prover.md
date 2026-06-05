@@ -30,14 +30,41 @@ DINNER_DOCKER_PLATFORM=linux/amd64                                            # 
 `POST /v1/prove` with:
 
 ```json
-{ "network": "mainnet",
-  "payload": { "transaction": { /* signed Tx A */ }, "block_number": 1234567 } }
+{
+  "network": "mainnet",
+  "payload": {
+    "transaction":  { /* signed invoke-v3 Tx A */ },
+    "block_number": 1234567
+  }
+}
 ```
 
-- `transaction` (required) — the signed virtual Tx A.
-- `block_number` (optional) — defaults to the RPC's latest block − 2.
-- RPC URL is taken from the network's **settings** (`rpc_url`); chain id + STRK
-  fee token are derived from the network.
+- `transaction` (required) — the signed virtual Tx A. dinner never signs;
+  the signature must already be present.
+- `block_number` (optional integer) — pin the reference block. Omit to let dinner
+  auto-select (RPC latest − 2). **Important:** the virtual tx's nonce must equal
+  the account nonce **at that specific block**, not just the current nonce.
+  dinner runs a preflight nonce check and fails early with a clear message
+  (`nonce mismatch: tx has nonce X but account had nonce Y at block Z`) rather
+  than wasting a full proof cycle.
+- RPC URL is taken from the network's **settings** (`rpc_url`) — not the payload.
+  Chain id + STRK fee token are derived from the `network` field.
+
+## Result shape
+
+```json
+{
+  "proof":             "base64-zstd stwo proof blob",
+  "proof_facts":       ["0x…", "0x…", …],
+  "l2_to_l1_messages": [
+    { "from_address": "0x…", "to_address": "0x…", "payload": ["0x…", …] }
+  ]
+}
+```
+
+- `proof_facts[2]` is the SNOS program hash (`0x3e98c2d7…` on mainnet).
+- `l2_to_l1_messages` contains the messages the contract emitted (the actual
+  payloads, not just the hash). Empty array if the tx emitted none.
 
 ## How it runs
 
