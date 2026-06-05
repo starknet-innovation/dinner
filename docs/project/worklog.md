@@ -185,3 +185,34 @@
   code) instead of duplicating it in every agent prompt.
 - **Verified:** GET / and /health return the expected guidance; core builds.
 - **Commits:** _(this change)_
+
+## 2026-06-05 — UI polish, remote rename, + resume snapshot
+
+- **Did:** Activity tab now lists generated proofs from storage (status/network/
+  gen-time/size/time + expandable detail). Made the API self-describing (`GET /`
+  returns usage; `/health` points to it; prove 202 has a `next` hint) so an agent
+  needs only the base URL. Added a copy-paste **agent prompt** to the Status tab.
+  Removed the "proven on this device" line (untrue for the remote backend).
+  Renamed the `companion` backend to **`remote`** (UI + value + `/health`; legacy
+  `companion` still accepted).
+- **Commits:** 896e137, 7e72728, 1d871e4, eb1a032, 02257ba.
+
+### Resume snapshot (state as of this commit)
+- **What dinner is:** generic local proving companion. POST a signed Starknet tx
+  to `/v1/prove`, poll `status_url`. Three backends behind one seam
+  (`prover::Prover`): **native** (local `snip36` CLI, no Docker — recommended,
+  default on this machine), **docker** (x86_64 container fallback), **remote**
+  (a configured gateway, else mock). Selected via Settings `prover_backend`
+  (overrides `DINNER_PROVER` env); applied on restart.
+- **Proven working:** native arm64 + docker both produce mainnet-valid proofs
+  (~30s, SNOS hash `0x3e98c2d7…`). The old "arm64 is broken" theory was wrong —
+  it was dependency skew (see decisions.md 2026-06-05 + [[hexposed-prover-toolchain]]).
+- **Invariants to keep:** dinner never holds a private key (signed tx only);
+  settings/secrets are IPC-only, never HTTP; RPC must return `state_diff_commitment`
+  (~spec 0.10); the `deps/sequencer` side-clone must be re-provisioned after a
+  prover pin bump (not git-tracked).
+- **Top next items** (see status.md): real desktop `tauri build` (+ validate the
+  bundled prover launches from the installed `.app`); real remote-prover async
+  job protocol; persisted jobs.
+- **Can't be done in the sandbox here:** anything needing Node/Tauri toolchain
+  (the desktop UI build) or Docker — those are run on the host.

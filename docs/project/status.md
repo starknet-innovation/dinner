@@ -32,6 +32,10 @@
   the mainnet SNOS hash. (The earlier "arm64 is broken" theory was wrong — it was
   dependency skew; see `decisions.md` 2026-06-05.)
 
+- Activity tab lists generated proofs (metadata + detail); self-describing API
+  (`GET /` usage); copy-paste agent prompt in Status; `companion` backend renamed
+  to `remote`.
+
 ## In progress
 
 - _(none — pick from Backlog)_
