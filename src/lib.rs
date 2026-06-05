@@ -41,6 +41,9 @@ pub fn build_state(cfg: Config) -> AppState {
     let data_dir = PathBuf::from(&cfg.data_dir);
     let settings = Arc::new(SettingsStore::load(data_dir.join("settings.json")));
     let storage = Arc::new(Storage::new(data_dir.join("storage")));
+    // Seed the job counter past existing records so ids (and `<job_id>.json`
+    // filenames) don't collide with — and overwrite — prior proofs after a restart.
+    let next_seq = storage.max_seq().map_or(0, |m| m + 1);
     // Backend: the persisted Settings toggle wins; otherwise the DINNER_PROVER
     // env / default. Chosen once at startup, so a settings change applies on
     // restart.
@@ -53,7 +56,7 @@ pub fn build_state(cfg: Config) -> AppState {
         "docker" => Arc::new(docker_prover::DockerProver::new(settings.clone())),
         _ => Arc::new(CompanionProver::new(settings.clone(), cfg.mock_prove_ms)),
     };
-    AppState { cfg: Arc::new(cfg), prover, jobs: Arc::new(Jobs::new()), settings, storage }
+    AppState { cfg: Arc::new(cfg), prover, jobs: Arc::new(Jobs::new(next_seq)), settings, storage }
 }
 
 /// The generic prove API router (for external clients). Secrets (settings) are

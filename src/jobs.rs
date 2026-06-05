@@ -56,8 +56,10 @@ pub struct Jobs {
 }
 
 impl Jobs {
-    pub fn new() -> Self {
-        Jobs { inner: RwLock::new(Inner::default()), seq: AtomicU64::new(0) }
+    /// `start_seq` seeds the job-id counter (e.g. from existing storage) so ids
+    /// don't collide with prior records across restarts.
+    pub fn new(start_seq: u64) -> Self {
+        Jobs { inner: RwLock::new(Inner::default()), seq: AtomicU64::new(start_seq) }
     }
 
     /// Create a job in `Queued` and return its id (e.g. `p0`, `p1`).

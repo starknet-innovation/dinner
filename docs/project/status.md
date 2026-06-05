@@ -52,7 +52,9 @@
    `tauri.conf.json` ships it; the app auto-points the native backend at it).
    Remaining: run a real `tauri build`, validate the runner launches from the
    installed `.app` (exec bit / macOS signing), and per-platform staging.
-4. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
+4. **In-memory live feed** — the *in-progress* activity feed is transient (lost
+   on restart). Stored proof records now persist and no longer collide across
+   restarts (job counter seeds from storage); only the live feed is non-persistent.
 5. **Tighten HTTP CORS** to the real web origin + Private-Network preflight;
    localhost HTTPS (Plex-style cert) for HTTPS web origins.
 6. **Settings hardening** — consider OS keychain for API keys instead of

@@ -216,3 +216,19 @@
   job protocol; persisted jobs.
 - **Can't be done in the sandbox here:** anything needing Node/Tauri toolchain
   (the desktop UI build) or Docker — those are run on the host.
+
+## 2026-06-05 — Fix storage record collisions across restarts
+
+- **Bug:** Settings→Storage size grew but record count didn't. Job ids (`p{n}`)
+  came from an in-memory counter that reset to 0 on every restart, and records
+  are stored as `<job_id>.json` — so each restart overwrote `p0.json`, `p1.json`,
+  … (count flat, contents/size changed, earlier proofs silently lost).
+- **Fix:** `Storage::max_seq()` finds the highest existing `p{n}` record;
+  `build_state` seeds the `Jobs` counter to `max+1` so ids (and filenames) never
+  collide with prior records. `Jobs::new(start_seq)`.
+- **Verified:** with 3 existing records, a new proof got `p3` (not `p0`); count
+  went 3 → 4.
+- **Note:** proofs overwritten before this fix are unrecoverable; records
+  accumulate correctly from here. The in-progress live feed is still in-memory
+  (acceptable).
+- **Commits:** _(this change)_

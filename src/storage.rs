@@ -123,6 +123,27 @@ impl Storage {
         out
     }
 
+    /// Highest `p{n}` record number on disk, if any. Used to seed the live job
+    /// counter at startup so ids — and the `<job_id>.json` filenames — don't
+    /// collide with (and overwrite) existing records after a restart.
+    pub fn max_seq(&self) -> Option<u64> {
+        let mut max: Option<u64> = None;
+        if let Ok(rd) = std::fs::read_dir(&self.dir) {
+            for e in rd.flatten() {
+                let name = e.file_name();
+                let n = name
+                    .to_str()
+                    .and_then(|s| s.strip_suffix(".json"))
+                    .and_then(|s| s.strip_prefix('p'))
+                    .and_then(|s| s.parse::<u64>().ok());
+                if let Some(n) = n {
+                    max = Some(max.map_or(n, |m| m.max(n)));
+                }
+            }
+        }
+        max
+    }
+
     /// The full record for one job (payload + proof + metadata), for a detail view.
     pub fn get_record(&self, job_id: &str) -> Option<ProofRecord> {
         // Guard against path traversal — job ids are simple tokens.
