@@ -102,7 +102,7 @@ impl Prover for CompanionProver {
     }
 
     fn kind(&self) -> &'static str {
-        "companion"
+        "remote"
     }
 
     fn ready(&self) -> bool {

@@ -43,7 +43,7 @@ export function SettingsPanel() {
         <label className="fld">
           <span className="k">Backend</span>
           <select
-            value={settings.prover_backend || "companion"}
+            value={settings.prover_backend || "remote"}
             onChange={(e) => {
               setSettings((s) => ({ ...s, prover_backend: e.target.value }));
               setSaved(false);
@@ -51,7 +51,7 @@ export function SettingsPanel() {
           >
             <option value="native">native — local prover, no Docker (recommended)</option>
             <option value="docker">docker — x86_64 prover container (fallback)</option>
-            <option value="companion">companion — remote when configured, else mock</option>
+            <option value="remote">remote — a configured remote prover, else mock</option>
           </select>
         </label>
         <p className="hint">Backend changes take effect after you restart dinner.</p>

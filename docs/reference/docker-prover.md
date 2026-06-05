@@ -18,7 +18,7 @@ concepts leak into the generic core; it all lives in `src/docker_prover.rs`.
 ## Select it
 
 ```sh
-DINNER_PROVER=docker        # default is "companion" (remote-or-mock)
+DINNER_PROVER=docker        # default is "remote" (a remote prover, else mock)
 DINNER_DOCKER_IMAGE=ghcr.io/starknet-innovation/snip-36-prover-backend:1.1.3   # default
 DINNER_DOCKER_PLATFORM=linux/amd64                                            # default
 ```

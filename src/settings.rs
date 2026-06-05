@@ -27,8 +27,9 @@ pub struct Settings {
     pub mainnet: NetworkConfig,
     #[serde(default)]
     pub testnet: NetworkConfig,
-    /// Prover backend: `""` (use the `DINNER_PROVER` env / default), `companion`,
-    /// or `docker`. Applied at startup, so changes take effect on restart.
+    /// Prover backend: `""` (use the `DINNER_PROVER` env / default), `native`,
+    /// `docker`, or `remote` (legacy: `companion`). Applied at startup, so
+    /// changes take effect on restart.
     #[serde(default)]
     pub prover_backend: String,
 }

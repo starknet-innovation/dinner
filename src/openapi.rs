@@ -95,7 +95,7 @@ managed only in the desktop app and are never exposed over this API."
             "Health": { "type": "object", "properties": {
                 "service": { "type": "string" },
                 "version": { "type": "string" },
-                "prover": { "type": "string", "description": "active backend, e.g. 'companion'" },
+                "prover": { "type": "string", "description": "active backend: 'native' | 'docker' | 'remote'" },
                 "prover_ready": { "type": "boolean" },
                 "docs": { "type": "string" }
             } },

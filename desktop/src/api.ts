@@ -31,7 +31,7 @@ export interface NetworkConfig {
 export interface Settings {
   mainnet: NetworkConfig;
   testnet: NetworkConfig;
-  /** "" (env/default), "companion", or "docker". Applied on restart. */
+  /** "" (env/default), "native", "docker", or "remote". Applied on restart. */
   prover_backend: string;
 }
 
