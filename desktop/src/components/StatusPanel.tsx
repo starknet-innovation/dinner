@@ -27,8 +27,6 @@ export function StatusPanel({ status }: { status: Status | null }) {
       <Row label="Version" value={status.version} />
       <Row label="Local endpoint" value={status.url} mono />
 
-      <div className="privacy">🔒 Payloads are proven on this device. Nothing leaves your machine.</div>
-
       <button className="btn" onClick={() => void api.testProve()}>
         Run a test proof
       </button>
