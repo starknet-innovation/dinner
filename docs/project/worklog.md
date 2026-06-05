@@ -142,3 +142,20 @@
   docker-prover.md reframed as fallback; native-prover.md added.
 - **Next:** bundle the native prover into the app (Backlog #3); first real
   desktop build.
+
+## 2026-06-05 — Native prover bundling mechanism
+
+- **Did:** Built the mechanism to ship the native prover inside the app. Mapped
+  the exact runtime set (`snip36` CLI + sequencer runner + sierra compiler +
+  `deps/sequencer/crates/**/resources/**`), excluding the ~9.6 GB of build
+  intermediates → ~286 MB. Added `desktop/scripts/stage-prover.sh`, a
+  `tauri.conf.json` `resources` entry, and Tauri glue that resolves the bundled
+  prover from the resource dir at startup and sets DINNER_SNIP36_BIN/WORK_DIR
+  (no-op in dev → sibling-checkout fallback). Gitignored the staged dir.
+- **Verified:** staged the lean set to a temp dir and proved a real mainnet tx
+  against ONLY that bundle (no checkout) → ~407 KB proof, SNOS hash 0x3e98c2d7….
+  So the bundle contents are confirmed complete. Core builds; the Tauri glue +
+  `tauri build` are NOT compiled here (no Node/Tauri toolchain).
+- **Commits:** _(this change)_
+- **Next:** real `tauri build` + validate the runner launches from the installed
+  `.app` (exec bit / macOS signing); per-platform staging.

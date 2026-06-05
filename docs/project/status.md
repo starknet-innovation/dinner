@@ -43,10 +43,11 @@
 2. **Real remote-prover protocol** — `CompanionProver` does a simple sync
    `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-3. **Bundle the native prover into the app** — the native backend works against a
-   local `snip36` checkout (`DINNER_SNIP36_BIN`). For a distributable app, bundle
-   the `snip36` binary + `deps/` so it's truly self-contained (and so the
-   side-clone-staleness footgun goes away). Docker can then be dropped.
+3. **Finish the bundled-app build** — the bundling *mechanism* is in
+   (`scripts/stage-prover.sh` stages a verified lean ~286 MB set;
+   `tauri.conf.json` ships it; the app auto-points the native backend at it).
+   Remaining: run a real `tauri build`, validate the runner launches from the
+   installed `.app` (exec bit / macOS signing), and per-platform staging.
 4. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
 5. **Tighten HTTP CORS** to the real web origin + Private-Network preflight;
    localhost HTTPS (Plex-style cert) for HTTPS web origins.

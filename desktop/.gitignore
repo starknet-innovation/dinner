@@ -2,3 +2,6 @@ node_modules
 dist
 src-tauri/target
 src-tauri/gen
+
+# staged prover bundle (286MB, produced by scripts/stage-prover.sh at build time)
+src-tauri/resources/prover

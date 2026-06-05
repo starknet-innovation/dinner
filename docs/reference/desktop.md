@@ -63,7 +63,11 @@ HTTP routes, because settings carry API keys.
 cd desktop
 npm install
 npm run tauri icon ./app-icon.png   # one-time: generates required icons
-npm run tauri dev                   # dev window
+npm run tauri dev                   # dev window (native backend uses the sibling checkout)
+
+# For a self-contained build, stage the prover bundle first (see
+# reference/native-prover.md → Bundling), then build:
+SNIP36_REPO=/path/to/snip-36-prover-backend ./scripts/stage-prover.sh
 npm run tauri build                 # installers in src-tauri/target/release/bundle/
 ```
 

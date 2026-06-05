@@ -71,12 +71,7 @@ async fn clear_storage(state: State<'_, AppState>) -> Result<u64, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let cfg = Config::from_env();
-    let bind = cfg.bind_addr.clone();
-    let state = build_state(cfg);
-
     tauri::Builder::default()
-        .manage(state.clone())
         // Closing the window hides it instead of quitting — the app keeps
         // running in the menu bar and is reopened from the tray.
         .on_window_event(|window, event| {
@@ -85,16 +80,41 @@ pub fn run() {
                 api.prevent_close();
             }
         })
-        .setup(move |app| {
+        .setup(|app| {
             // macOS: run as a menu-bar accessory — no Dock icon, no app switcher.
             #[cfg(target_os = "macos")]
             let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
+            // If a prover bundle shipped with the app (staged by
+            // scripts/stage-prover.sh into resources/prover), point the native
+            // backend at it — so a packaged app proves with no external checkout.
+            // Skipped if DINNER_SNIP36_BIN is already set; in dev (no bundle) this
+            // is a no-op and NativeProver falls back to its sibling-checkout default.
+            if std::env::var("DINNER_SNIP36_BIN").is_err() {
+                if let Ok(res) = app.path().resource_dir() {
+                    // Tauri's exact resource layout varies by version/config, so
+                    // try both the mapped dest and the glob-preserved path.
+                    for prover in [res.join("prover"), res.join("resources/prover")] {
+                        let bin = prover.join("snip36");
+                        if bin.exists() {
+                            std::env::set_var("DINNER_SNIP36_BIN", &bin);
+                            std::env::set_var("DINNER_SNIP36_WORK_DIR", &prover);
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // Build state now (after resolving the bundled prover path).
+            let cfg = Config::from_env();
+            let bind = cfg.bind_addr.clone();
+            let state = build_state(cfg);
+            app.manage(state.clone());
+
             // Serve the generic prove API to external clients on a background task.
             let st = state.clone();
-            let b = bind.clone();
             tauri::async_runtime::spawn(async move {
-                if let Err(e) = serve(st, &b).await {
+                if let Err(e) = serve(st, &bind).await {
                     eprintln!("dinner server error: {e}");
                 }
             });

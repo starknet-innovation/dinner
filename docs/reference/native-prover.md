@@ -42,6 +42,32 @@ or you'll silently prove with a stale snapshot that the on-chain verifier
 rejects (with no version hint in the error). This skew was the original
 "`INVALID_PROOF`" cause.
 
+## Bundling into the app (self-contained build)
+
+For a distributable app the prover is bundled so no external checkout is needed:
+
+1. **Stage** the lean runtime set (~286 MB — CLI + sequencer runner + sierra
+   compiler + the crates' resource JSONs; *not* the ~9.6 GB of build
+   intermediates) into `desktop/src-tauri/resources/prover/`:
+   ```sh
+   cd desktop && SNIP36_REPO=/path/to/snip-36-prover-backend ./scripts/stage-prover.sh
+   ```
+   The staged dir is gitignored. Verified: dinner's native backend proves
+   against exactly this set.
+2. **Bundle** — `tauri.conf.json` ships `resources/prover/**/*`. At startup the
+   desktop app resolves the bundled prover from its resource dir and sets
+   `DINNER_SNIP36_BIN` / `DINNER_SNIP36_WORK_DIR` automatically (unless already
+   set). In dev (unstaged) this is a no-op and the sibling-checkout default is used.
+3. `npm run tauri build`.
+
+Caveats (not yet validated end-to-end in a packaged build):
+- **Per-platform.** The staged binaries are for the build machine's arch; stage
+  from a checkout built for each target platform you ship.
+- **Exec bit / signing.** Bundled binaries must stay executable; on macOS they'll
+  also need to be inside the app's code signature / notarization. Verify the
+  runner launches from the installed `.app`.
+- **Currency.** Re-stage after the prover pin moves (see above).
+
 ## Payload contract & result shape
 
 Identical to the docker backend — see [docker-prover.md](docker-prover.md):
