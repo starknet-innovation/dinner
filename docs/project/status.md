@@ -23,9 +23,14 @@
 - **Docker prover backend verified end-to-end** — cooked a real Tx A, proved it
   via the x86_64 container on Apple Silicon (~29 s emulated), ~400 KB stwo proof
   with the mainnet-accepted SNOS hash. Requires an RPC spec ≥ 0.8 endpoint.
-- **Backend toggle in Settings** — persisted `prover_backend` (companion/docker)
-  in `settings.json`, editable from the Settings UI, overrides the
-  `DINNER_PROVER` env; applied on restart.
+- **Backend toggle in Settings** — persisted `prover_backend`
+  (native/docker/companion) in `settings.json`, editable from the Settings UI,
+  overrides the `DINNER_PROVER` env; applied on restart.
+- **Native backend** (`DINNER_PROVER=native`, `src/native_prover.rs`) — runs the
+  local `snip36` CLI directly, **no Docker**; the preferred backend. Verified: a
+  native arm64 prove of a real mainnet tx produced a ~398 KB proof in ~30 s with
+  the mainnet SNOS hash. (The earlier "arm64 is broken" theory was wrong — it was
+  dependency skew; see `decisions.md` 2026-06-05.)
 
 ## In progress
 
@@ -38,9 +43,10 @@
 2. **Real remote-prover protocol** — `CompanionProver` does a simple sync
    `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-3. **Native x86_64 bundled prover** — replace the Docker route with a bundled
-   binary (Rosetta path) so Docker is no longer required. The Docker backend is
-   built to be removed cleanly when this lands.
+3. **Bundle the native prover into the app** — the native backend works against a
+   local `snip36` checkout (`DINNER_SNIP36_BIN`). For a distributable app, bundle
+   the `snip36` binary + `deps/` so it's truly self-contained (and so the
+   side-clone-staleness footgun goes away). Docker can then be dropped.
 4. **Persisted, restart-surviving jobs** — jobs are in-memory; lost on restart.
 5. **Tighten HTTP CORS** to the real web origin + Private-Network preflight;
    localhost HTTPS (Plex-style cert) for HTTPS web origins.

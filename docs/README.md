@@ -12,7 +12,8 @@ The index for all dinner docs. Two halves: **reference** (how the code works) an
 | [`reference/core.md`](reference/core.md) | what each Rust module/type in `src/` does |
 | [`reference/http-api.md`](reference/http-api.md) | the HTTP endpoints external apps call (source of truth: `GET /openapi.json`) |
 | [`reference/desktop.md`](reference/desktop.md) | the Tauri app: IPC commands, UI, build/run |
-| [`reference/docker-prover.md`](reference/docker-prover.md) | the `docker` backend (x86_64 prover container) + how to remove it |
+| [`reference/native-prover.md`](reference/native-prover.md) | the `native` backend (local `snip36` CLI, no Docker — preferred) |
+| [`reference/docker-prover.md`](reference/docker-prover.md) | the `docker` backend (x86_64 prover container — fallback) + how to remove it |
 
 ### Project — how the work is run
 | Doc | Read it when you need… |

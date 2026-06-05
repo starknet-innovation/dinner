@@ -1,19 +1,19 @@
 # Docker prover backend
 
-> Purpose: the `docker` backend — proves via the official **x86_64** SNIP-36 /
-> stwo prover container so proofs verify on mainnet. **Temporary and isolated**:
-> the only Docker/SNIP-36-aware code in dinner, designed to be removed cleanly.
-> Status: current as of 2026-06-04. **Verified end-to-end** — produced a real
-> ~400 KB stwo proof in ~29 s on Apple Silicon (emulated), `proof_facts[2]`
-> matching the mainnet-accepted SNOS program hash `0x3e98c2d7…`.
+> Purpose: the `docker` backend — proves via the official SNIP-36 / stwo prover
+> container. A **fallback** for hosts without a native prover stack; the
+> [native backend](native-prover.md) is preferred (no Docker). Isolated and
+> removable. Status: current as of 2026-06-05.
 
-## Why a container
+## Why it exists (and why it's now a fallback)
 
-stwo 2.2.0 proofs generated on **arm64** are rejected by mainnet's verifier; only
-the **x86_64** build verifies (see the prover-toolchain notes / `decisions.md`).
-Running the official x86_64 image — under Rosetta/emulation on Apple Silicon —
-sidesteps that until a native bundled prover lands. No Docker concepts leak into
-the generic core; it all lives in `src/docker_prover.rs`.
+We *thought* arm64 proofs were rejected by mainnet and only x86_64 verified, so
+the container looked necessary. **That was wrong** — see `decisions.md`
+(2026-06-05): the failure was **dependency skew** (a stale RC.3 prover side-clone
+vs an RC.6 verifier), not architecture. With a current stack, **native arm64
+proves verify** (confirmed), so the [native backend](native-prover.md) is the
+default. Docker remains useful when a host lacks a local prover build. No Docker
+concepts leak into the generic core; it all lives in `src/docker_prover.rs`.
 
 ## Select it
 
@@ -102,6 +102,7 @@ container**.
   spec 0.8.1). Verified working with Alchemy `v0_10` **mainnet** (0.10.2) and
   **sepolia** (0.10.2). **Note:** the RPC is read from dinner's per-network
   Settings — it is *not* part of the prove payload and dinner has no bundled node.
+  (This RPC + payload contract is shared with the [native backend](native-prover.md).)
 - First run pulls the image. With Docker Desktop's Rosetta emulation, a proof is
   ~30 s; jobs are async regardless.
 

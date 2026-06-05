@@ -8,9 +8,11 @@
 pub mod config;
 pub mod docker_prover;
 pub mod jobs;
+pub mod native_prover;
 pub mod openapi;
 pub mod prover;
 pub mod settings;
+pub mod snip36;
 pub mod state;
 pub mod storage;
 
@@ -47,6 +49,7 @@ pub fn build_state(cfg: Config) -> AppState {
         if s.is_empty() { cfg.prover_backend.clone() } else { s }
     };
     let prover: Arc<dyn Prover> = match backend.as_str() {
+        "native" => Arc::new(native_prover::NativeProver::new(settings.clone())),
         "docker" => Arc::new(docker_prover::DockerProver::new(settings.clone())),
         _ => Arc::new(CompanionProver::new(settings.clone(), cfg.mock_prove_ms)),
     };

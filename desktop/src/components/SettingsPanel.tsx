@@ -49,8 +49,9 @@ export function SettingsPanel() {
               setSaved(false);
             }}
           >
+            <option value="native">native — local prover, no Docker (recommended)</option>
+            <option value="docker">docker — x86_64 prover container (fallback)</option>
             <option value="companion">companion — remote when configured, else mock</option>
-            <option value="docker">docker — local x86_64 prover container</option>
           </select>
         </label>
         <p className="hint">Backend changes take effect after you restart dinner.</p>

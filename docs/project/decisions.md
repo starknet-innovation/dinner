@@ -38,7 +38,9 @@
 - **Why:** Most widely understood machine-readable API format; hand-authored so it
   stays colocated with and accountable to the routes.
 
-## 2026-06-04 — Real proving must run on x86_64
+## 2026-06-04 — Real proving must run on x86_64  ⚠️ SUPERSEDED 2026-06-05
+
+> **Wrong.** See the 2026-06-05 entry below. It was dependency skew, not arch.
 
 - **Context:** stwo 2.2.0 proofs generated on **arm64** are rejected by mainnet's
   verifier; only the **x86_64** build verifies.
@@ -64,15 +66,39 @@
 - **Enforced by:** `src/docker_prover.rs` rejects txs with no `signature` and
   passes `0x1` dummies for the account/key.
 
-## 2026-06-04 — Use the x86_64 Docker image as the interim backend
+## 2026-06-04 — Use the x86_64 Docker image as the interim backend  ⚠️ SUPERSEDED 2026-06-05
+
+> Docker is now a **fallback**, not the primary path. See the 2026-06-05 entry.
 
 - **Context:** We want real mainnet-valid proofs now; a bundled native x86_64
   prover (the longer-term self-contained path) isn't built yet.
 - **Decision:** Add a **Docker** backend that runs the official x86_64 prover
   image, as a temporary route. Keep it **fully isolated** in one module
   (`src/docker_prover.rs`), selected by `DINNER_PROVER=docker`, with documented
-  one-step removal — so swapping to the bundled native prover later is clean.
+  one-step removal.
 - **Why:** Unblocks real proving immediately without coupling the generic core to
-  Docker. Supersedes the earlier "no Docker" stance *for the interim only*; the
-  end goal is still a bundled native prover (Backlog).
+  Docker.
 - **See also:** [`../reference/docker-prover.md`](../reference/docker-prover.md).
+
+## 2026-06-05 — It was dependency skew, not arch; native is the primary backend
+
+- **Context:** The Sepolia/mainnet `INVALID_PROOF` rejections were blamed on
+  arm64 (the two 2026-06-04 entries above). That was **wrong**. The real cause:
+  the prover stack (`deps/sequencer`) is a one-time **side-clone** set up in May
+  at tag RC.3 — invisible to `git` afterward (`git pull` doesn't touch it). The
+  repo's pin moved to RC.6 and StarkWare upgraded the Sepolia verifier's circuit
+  format, but nothing re-read that pin on the machine, so it was proving with a
+  **May (RC.3) snapshot against a June (RC.6) verifier**. The Docker image worked
+  because it was *both* x86_64 *and* current (1.1.3/RC.6); the local binary failed
+  because it was *both* arm64 *and* stale — the variable was version, not arch.
+- **Decision:** **Native is the primary backend** (`DINNER_PROVER=native`,
+  `src/native_prover.rs`) — runs the local `snip36` CLI directly, no Docker, on
+  the user's own arch. **Docker stays as an optional fallback** for hosts without
+  a native prover stack. Both share [`src/snip36.rs`].
+- **Why:** Achieves the original self-contained, no-Docker goal. Verified: a
+  native **arm64** prove of a real mainnet tx produced a ~398 KB proof in ~30 s
+  with the mainnet-accepted SNOS hash (`0x3e98c2d7…`), no container.
+- **Operational lesson:** the prover stack isn't a tracked dependency. After a
+  repo pin bump, re-provision the side-clone (`deps/sequencer` → matching tag) and
+  rebuild — `git pull` alone leaves you on a stale snapshot with no version hint
+  in the error.

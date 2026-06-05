@@ -120,3 +120,25 @@
 - **Verified:** Core builds; with `prover_backend:"docker"` in settings and no
   env var, `/health` reports `docker`. UI not compiled (no Node).
 - **Next:** Build the desktop app for real (Backlog #1) / wire a real consumer.
+
+## 2026-06-05 — Native backend; arch theory was wrong (dependency skew)
+
+- **Did:** Root cause of the `INVALID_PROOF` rejections was **dependency skew**,
+  not arm64: the `deps/sequencer` prover stack is a one-time side-clone that was
+  stuck at RC.3 (May) while the verifier moved to RC.6. With the side-clone
+  updated + rebuilt (native arm64, Jun 5), added a **native backend**
+  (`src/native_prover.rs`, `DINNER_PROVER=native`) that runs the local `snip36`
+  CLI directly — no Docker. Factored shared logic into `src/snip36.rs`
+  (preflight, nonce check, env, output parsing); docker + native both use it.
+  Native is now the recommended backend (Settings selector + default); Docker is
+  a fallback. Set `~/.dinner` to `native`.
+- **Why:** Achieves the original self-contained, no-Docker goal once the real
+  (version, not arch) cause was understood.
+- **Verified:** native arm64 prove of a real mainnet tx → ~398 KB proof in ~30 s,
+  `proof_facts[2] = 0x3e98c2d7…`, zero containers. Nonce preflight + l2_to_l1
+  messages confirmed working through the shared path.
+- **Commits:** _(this change)_
+- **Corrected:** the two 2026-06-04 x86_64/Docker decisions are marked SUPERSEDED;
+  docker-prover.md reframed as fallback; native-prover.md added.
+- **Next:** bundle the native prover into the app (Backlog #3); first real
+  desktop build.
