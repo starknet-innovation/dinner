@@ -6,6 +6,7 @@ export function ActivityPanel() {
   const [live, setLive] = useState<Activity[]>([]);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [detail, setDetail] = useState<ProofRecord | null>(null);
+  const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
     let alive = true;
@@ -14,10 +15,12 @@ export function ActivityPanel() {
       api.activity().then((a) => alive && setLive(a)).catch(() => {});
     };
     tick();
-    const id = setInterval(tick, 2500);
+    const poll = setInterval(tick, 2500);
+    const clock = setInterval(() => alive && setNow(Date.now()), 1000); // ticks the elapsed timer
     return () => {
       alive = false;
-      clearInterval(id);
+      clearInterval(poll);
+      clearInterval(clock);
     };
   }, []);
 
@@ -54,7 +57,7 @@ export function ActivityPanel() {
           <span className="mono">{a.job_id}</span>
           {a.label && <span className="muted small">{a.label}</span>}
           <span className="spacer" />
-          <span className="muted small">working…</span>
+          <span className="muted small mono">{fmtElapsed(now - a.started_at_ms)}</span>
         </li>
       ))}
 
@@ -103,6 +106,10 @@ function Row({ k, v }: { k: string; v: string }) {
 
 function fmtDur(ms: number): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
+}
+function fmtElapsed(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 }
 function fmtBytes(n: number): string {
   if (n < 1024) return `${n} B`;

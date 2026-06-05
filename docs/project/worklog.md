@@ -232,3 +232,17 @@
   accumulate correctly from here. The in-progress live feed is still in-memory
   (acceptable).
 - **Commits:** _(this change)_
+
+## 2026-06-05 — Elapsed timer (#1) + fix port-9900 collision
+
+- **#1 elapsed timer:** Job/Activity now carry `started_at_ms` (set at create);
+  the Activity tab's in-progress rows show a live ticking elapsed time (1s clock)
+  instead of "working…".
+- **Port-9900 fix:** the native CLI spawns its runner on a fixed port 9900, so a
+  leaked runner (interrupted proof / dinner restart mid-prove) or two concurrent
+  proofs collided ("port 9900 already in use"). The native backend now assigns a
+  free port per prove (`free_port()` → `--port`), so it never clashes. (Docker is
+  unaffected — each container is network-isolated.)
+- **Verified:** core builds; a native prove succeeded with `started_at_ms`
+  populated and ran on an assigned port (no 9900 collision).
+- **Commits:** _(this change)_

@@ -23,6 +23,12 @@ use crate::prover::{Prover, ProveRequest, ProveResult};
 use crate::settings::SettingsStore;
 use crate::snip36;
 
+/// An OS-assigned free TCP port (bind :0, read it back). The window between
+/// release and the runner re-binding is tiny; the CLI also re-checks the port.
+fn free_port() -> Option<u16> {
+    std::net::TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok().map(|a| a.port())
+}
+
 pub struct NativeProver {
     settings: Arc<SettingsStore>,
     bin: PathBuf,
@@ -93,6 +99,12 @@ impl Prover for NativeProver {
             "--strk-fee-token",
             inp.strk,
         ]);
+        // The CLI spawns its runner on a fixed port (default 9900); a leaked
+        // runner from a prior/interrupted run, or two concurrent proofs, collide
+        // there. Give each prove its own free port so it never clashes.
+        if let Some(port) = free_port() {
+            cmd.arg("--port").arg(port.to_string());
+        }
 
         let result = run_and_parse(cmd, &dir, "is DINNER_SNIP36_BIN correct?").await;
         let _ = std::fs::remove_dir_all(&dir);

@@ -19,6 +19,7 @@ export interface Activity {
   seq: number;
   job_id: string;
   status: JobStatus;
+  started_at_ms: number;
   label?: string;
 }
 

@@ -4,10 +4,15 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::RwLock;
+
+fn now_ms() -> u128 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0)
+}
 
 /// Lifecycle of a proving job, surfaced to pollers and the UI.
 #[derive(Clone, Copy, Debug, Serialize, PartialEq, Eq)]
@@ -23,6 +28,8 @@ pub enum JobStatus {
 pub struct Job {
     pub job_id: String,
     pub status: JobStatus,
+    /// Unix-ms when the job was created (≈ proving start) — for a live elapsed timer.
+    pub started_at_ms: u128,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
     /// The opaque proof, present once `succeeded`.
@@ -38,6 +45,7 @@ pub struct Activity {
     pub seq: u64,
     pub job_id: String,
     pub status: JobStatus,
+    pub started_at_ms: u128,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
 }
@@ -69,6 +77,7 @@ impl Jobs {
         let job = Job {
             job_id: job_id.clone(),
             status: JobStatus::Queued,
+            started_at_ms: now_ms(),
             label,
             result: None,
             error: None,
@@ -125,6 +134,7 @@ fn push_activity(inner: &mut Inner, job: &Job) {
         seq,
         job_id: job.job_id.clone(),
         status: job.status,
+        started_at_ms: job.started_at_ms,
         label: job.label.clone(),
     });
     while inner.activity.len() > ACTIVITY_CAP {
