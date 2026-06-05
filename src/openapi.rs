@@ -23,6 +23,14 @@ managed only in the desktop app and are never exposed over this API."
         },
         "servers": [{ "url": "http://127.0.0.1:9909", "description": "local companion" }],
         "paths": {
+            "/": {
+                "get": {
+                    "operationId": "index",
+                    "summary": "Self-describing usage",
+                    "description": "Point a client/agent at the base URL and GET /: the response explains how to prove (submit + poll), the payload shape, and the rules — no external instructions needed.",
+                    "responses": { "200": { "description": "usage" } }
+                }
+            },
             "/health": {
                 "get": {
                     "operationId": "health",

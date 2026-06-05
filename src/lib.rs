@@ -61,6 +61,7 @@ pub fn build_state(cfg: Config) -> AppState {
 pub fn router(state: AppState) -> Router {
     let cors = CorsLayer::new().allow_origin(Any).allow_methods(Any).allow_headers(Any);
     Router::new()
+        .route("/", get(index))
         .route("/health", get(health))
         .route("/openapi.json", get(openapi_json))
         .route("/v1/prove", post(prove))
@@ -139,6 +140,47 @@ async fn health(State(st): State<AppState>) -> Json<Value> {
         "prover": st.prover.kind(),
         "prover_ready": st.prover.ready(),
         "docs": "/openapi.json",
+        "usage": "/",
+    }))
+}
+
+/// `GET /` — self-describing usage, so a client/agent pointed at the base URL
+/// learns how to prove with no external instructions.
+async fn index() -> Json<Value> {
+    Json(json!({
+        "service": "dinner",
+        "description": "Local proving companion: submit a signed Starknet transaction, \
+                        poll for the proof. dinner never signs and holds no keys — it \
+                        proves what you hand it.",
+        "version": env!("CARGO_PKG_VERSION"),
+        "health": "/health",
+        "spec": "/openapi.json",
+        "how_to_prove": {
+            "step_1_submit": {
+                "method": "POST",
+                "path": "/v1/prove",
+                "body": {
+                    "network": "mainnet | testnet",
+                    "payload": {
+                        "transaction": "<signed invoke-v3 tx object>",
+                        "block_number": "<optional integer reference block>"
+                    }
+                },
+                "returns": "{ job_id, status: \"queued\", status_url }"
+            },
+            "step_2_poll": {
+                "method": "GET",
+                "path": "/v1/prove/jobs/{job_id}",
+                "until": "status is \"succeeded\" or \"failed\"",
+                "on_success": "result = { proof, proof_facts, l2_to_l1_messages }",
+                "on_failure": "error (string)"
+            }
+        },
+        "rules": [
+            "Send an ALREADY-SIGNED transaction — dinner never signs and never needs a private key.",
+            "The RPC is dinner's own per-network setting, not a payload field; there is no bundled node.",
+            "block_number is optional; if you set it, the tx nonce must equal the account nonce at that block."
+        ]
     }))
 }
 
@@ -164,12 +206,14 @@ async fn prove(State(st): State<AppState>, Json(body): Json<Value>) -> impl Into
     };
 
     let job_id = enqueue_prove(&st, payload, label, network).await;
+    let status_url = format!("/v1/prove/jobs/{job_id}");
     (
         StatusCode::ACCEPTED,
         Json(json!({
             "job_id": job_id,
             "status": "queued",
-            "status_url": format!("/v1/prove/jobs/{job_id}"),
+            "status_url": status_url,
+            "next": format!("GET {status_url} until status is \"succeeded\" or \"failed\""),
         })),
     )
         .into_response()

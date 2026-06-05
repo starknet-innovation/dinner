@@ -55,14 +55,15 @@ curl -s localhost:9909/v1/prove/jobs/$ID | jq
 
 ## Agent / client quickstart
 
-To use dinner from another program or agent:
+dinner is **self-describing** — point a client/agent at the base URL and:
 
-1. **Confirm it's up & which backend:** `GET /health`. The `prover` field is
-   `docker` (real x86_64 proofs) or `companion` (mock unless a remote prover is
-   configured). **Check `prover_ready`** — for `docker` it's `false` when the
-   Docker daemon is down (start Docker). If the request itself fails, dinner
-   isn't running.
-2. **Read the contract:** `GET /openapi.json` (OpenAPI 3.1).
+1. **`GET /`** — the response explains how to prove (submit + poll), the payload
+   shape, and the rules. That alone is enough to use it; the steps below are the
+   same thing spelled out.
+2. **Confirm it's up & which backend:** `GET /health` (`prover`, `prover_ready`).
+   For `docker`, `prover_ready` is `false` when the daemon is down; for `native`,
+   when the local prover stack is missing. A failed request means dinner isn't running.
+3. **Formal contract:** `GET /openapi.json` (OpenAPI 3.1).
 3. **Submit + poll:** `POST /v1/prove` → `{job_id}`; then `GET /v1/prove/jobs/:id`
    until `status` is `succeeded` (proof in `result`) or `failed` (`error`).
 4. **You must send an already-signed transaction — dinner never signs.** For the

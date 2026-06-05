@@ -174,3 +174,14 @@
   compiled here (no Node/Tauri).
 - **Commits:** _(this change)_
 - **Next:** first real desktop build to see it live.
+
+## 2026-06-05 — Self-describing API (simpler agent onboarding)
+
+- **Did:** Added `GET /` returning self-describing usage (how to prove: submit +
+  poll, payload shape, rules) so an agent pointed at the base URL needs no prompt
+  instructions. `/health` now carries a `usage: "/"` pointer; the prove 202 adds a
+  `next` hint. Documented `/` in openapi + simplified the http-api.md agent quickstart.
+- **Why:** Move the "how to use me" guidance into the API (versioned with the
+  code) instead of duplicating it in every agent prompt.
+- **Verified:** GET / and /health return the expected guidance; core builds.
+- **Commits:** _(this change)_
