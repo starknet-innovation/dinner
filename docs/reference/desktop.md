@@ -52,7 +52,9 @@ HTTP routes, because settings carry API keys.
 `desktop/src/`:
 
 - `App.tsx` — header (status dot) + tabs.
-- `components/StatusPanel.tsx` — backend/readiness, local endpoint, "Run a test proof".
+- `components/StatusPanel.tsx` — backend/readiness, local endpoint, "Run a test
+  proof", and a copy-paste **agent prompt** (built from the live endpoint URL)
+  for pointing an agent at dinner.
 - `components/ActivityPanel.tsx` — generated proofs from storage (status,
   network, proof-generation time, size, time-ago; click a row for detail —
   timestamp, proof_facts/L2→L1 counts) via `list_proofs`/`proof_detail`, plus
