@@ -5,7 +5,7 @@
 
 use dinner::{build_state, enqueue_prove, serve, Activity, AppState, Config, Settings, StorageStats};
 use tauri::menu::{MenuBuilder, MenuItemBuilder};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::tray::TrayIconBuilder;
 use tauri::{Manager, State, WindowEvent};
 
 /// Show + focus the main window (from the tray icon or its menu).
@@ -134,8 +134,8 @@ pub fn run() {
                 }
             });
 
-            // Menu-bar tray: left-click shows the window; right-click opens a
-            // menu with Open / Quit.
+            // Menu-bar tray: both left- and right-click open the same menu
+            // (Open / Quit). "Open dinner" is how you show the window.
             let open = MenuItemBuilder::with_id("open", "Open dinner").build(app)?;
             let quit = MenuItemBuilder::with_id("quit", "Quit").build(app)?;
             let menu = MenuBuilder::new(app).items(&[&open, &quit]).build()?;
@@ -144,21 +144,11 @@ pub fn run() {
                 .icon_as_template(false)
                 .tooltip("dinner")
                 .menu(&menu)
-                .show_menu_on_left_click(false)
+                .show_menu_on_left_click(true)
                 .on_menu_event(|app, event| match event.id().as_ref() {
                     "quit" => app.exit(0),
                     "open" => show_main(app),
                     _ => {}
-                })
-                .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        button_state: MouseButtonState::Up,
-                        ..
-                    } = event
-                    {
-                        show_main(tray.app_handle());
-                    }
                 })
                 .build(app)?;
             // Keep the tray alive for the app's lifetime — if this handle drops,
