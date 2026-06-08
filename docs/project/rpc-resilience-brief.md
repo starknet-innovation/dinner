@@ -4,9 +4,29 @@
 > implemented (commit on `main`): #1 redirect-aware client + status/body error
 > context + stderr classification; #2 settings reload-on-change; #3 redacted
 > `/health` config echo (host only, never keys); #4 free port per prove (landed
-> earlier) + process-group kill + prove timeout. **Remaining:** Incident 2's
-> *root* fix (retry/backoff + rate-limit + caching) lives in the prover stack
-> (`snip-36-prover-backend`), not dinner — that's the next task (a PR upstream).
+> earlier) + process-group kill + prove timeout.
+>
+> **Incident 2 root fix — DONE (verified diagnosis):** the fatal path was NOT
+> the sync `RpcStateReader` (it already retries 429: `RPCError(StatusCode)`
+> Displays as "…429 Too Many Requests", matching its retry list, 3×10s). It was
+> the **async** `RpcStorageProofsProvider::fetch_single_proof` in
+> `crates/starknet_transaction_prover/src/running/storage_proofs.rs`, which
+> called `get_storage_proof().await?` with ZERO retry — one 429 there parses the
+> throttle page as JSON → `RPC provider error: expected value at line 1 column 1`
+> → prove dies. Patched: exponential-backoff retry (5 tries, 0.5s→8s, env
+> `STARKNET_PROVER_RPC_MAX_RETRIES`), skipping deterministic structured JSON-RPC
+> errors via the same downcast as `From<ProviderError>`. Compiles clean against
+> the real toolchain (Rust 1.92, starknet-rust 0.17.1). Commit `062bad8` on
+> branch `privacy/storage-proofs-rpc-retry` in the `deps/sequencer` side-clone;
+> portable patch at `/tmp/storage-proofs-rpc-retry.patch` (applies on tag
+> `PRIVACY-0.14.2-RC.6`). **PR blocked:** the crate is on no public branch of
+> `starkware-libs/sequencer` — only on `PRIVACY-*` *tags* — so there's no base
+> branch to PR against; needs a target (internal repo / privacy branch / hand to
+> the crate's Starkware maintainer).
+>
+> **Not done:** rate-limit/token-bucket and class-fetch caching (brief §2,
+> larger follow-ups); Patch B hardening of the sync reader (retry 5xx +
+> backoff + Retry-After); a live integration run against a throttled node.
 
 From: the ERC20PrivateVote scaling probe (organigram-protocol-cairo,
 `tools/snip36-probe/SCALING_NOTES.md`), 2026-06-05. We drove dinner hard
