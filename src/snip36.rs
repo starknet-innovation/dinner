@@ -71,7 +71,16 @@ async fn rpc_call(http: &reqwest::Client, rpc: &str, method: &str, params: Value
 /// stderr. Lets a driving agent react instead of staring at a backtrace.
 pub fn classify_prover_error(stderr: &str) -> String {
     let low = stderr.to_lowercase();
-    if low.contains("429") || low.contains("too many requests") || low.contains("rpc provider error") {
+    if low.contains("twiddle") {
+        format!(
+            "prover trace capacity exceeded (\"Not enough twiddles!\") — the proven execution's \
+             trace crossed the prover's fixed max trace log-size, so the FFT ran out of \
+             precomputed twiddles. This is a prover-stack limit, not a payload error: retrying \
+             won't help. Reduce the work in the transaction (e.g. fewer iterations/steps), or \
+             raise the prover's max trace log-size (a coordinated prover+verifier change). raw: {}",
+            snippet(stderr)
+        )
+    } else if low.contains("429") || low.contains("too many requests") || low.contains("rpc provider error") {
         format!(
             "upstream RPC throttled (HTTP 429 / provider error) — proving fetches lots of state; \
              use a higher-quota RPC in Settings. raw: {}",
