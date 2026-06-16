@@ -33,7 +33,7 @@ jobs:
         include:
           - os: macos-14       # Apple Silicon runner -> darwin-arm64
             target: darwin-arm64
-          - os: ubuntu-22.04   # -> linux-x86_64 (22.04 has webkit2gtk 4.1 for Tauri 2)
+          - os: ubuntu-24.04   # -> linux-x86_64; 24.04 matches the prebuilt prover's glibc (2.39) + has webkit2gtk 4.1
             target: linux-x86_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -86,15 +86,12 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # macOS signing + notarization — leave secrets unset to build UNSIGNED
-          # (users must run: xattr -dr com.apple.quarantine /Applications/dinner.app).
-          # Set these repo secrets to ship a signed, notarized .dmg.
-          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          # Unsigned build: do NOT set APPLE_* env here. tauri-action ad-hoc signs
+          # the .app; users right-click → Open (or: xattr -dr com.apple.quarantine
+          # /Applications/dinner.app). Setting APPLE_* to empty values makes the
+          # macOS codesign step fail ("failed to import keychain certificate").
+          # To ship signed + notarized later, add the APPLE_* signing secrets and
+          # reintroduce them here per the tauri-action docs.
         with:
           projectPath: desktop
           tagName: ${{ github.event.inputs.tag || github.ref_name }}
