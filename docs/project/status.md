@@ -3,7 +3,7 @@
 > The board. Single source of truth for what's done and what remains. Keep it
 > current — update in the same change that moves work. See
 > [`README.md`](README.md) for the process.
-> Updated: 2026-06-04 (commit `bb69635`).
+> Updated: 2026-06-16 (arm64 risk resolved; see Known risks).
 
 ## Done
 
@@ -47,11 +47,26 @@
 2. **Real remote-prover protocol** — `CompanionProver` does a simple sync
    `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-3. **Finish the bundled-app build** — the bundling *mechanism* is in
-   (`scripts/stage-prover.sh` stages a verified lean ~286 MB set;
-   `tauri.conf.json` ships it; the app auto-points the native backend at it).
-   Remaining: run a real `tauri build`, validate the runner launches from the
-   installed `.app` (exec bit / macOS signing), and per-platform staging.
+3. **Finish the bundled-app build** — bundling mechanism + **release CI** are in:
+   `scripts/stage-prover-prebuilt.sh` stages the prover from the backend's
+   prebuilt release (`snip36 setup --prebuilt`, version pinned in
+   `scripts/prover-pin.env`); `.github/workflows/release.yml` builds macOS
+   (Apple Silicon) + Linux-x86_64 installers on a `v*` tag and attaches them to a
+   **draft** release. **Validated 2026-06-16** (M4 Pro, stack relocated outside any
+   CI workspace): `setup --prebuilt` self-coordinates the deps version (deps-v5 for
+   v1.2.1), and the trimmed ~403 MB bundle (venv dropped, sample-input added) passes
+   `snip36 doctor` on every proving component from a relocated path; dinner's
+   `native_prover.rs` (cwd = WORK_DIR) + snip36's cwd-relative resolution means no
+   app-code change. **Real prove confirmed 2026-06-16:** headless dinner pointed at
+   the prebuilt bundle proved a live Sepolia virtual tx (a 0-STRK self-transfer
+   signed via the strkd wallet) end-to-end — `succeeded` in ~15–20 s, ~225 KB STWO
+   proof with well-formed `VIRTUAL_SNOS` proof_facts (ref block 10857132). Remaining:
+   on-chain verifier acceptance of the proof (separate step; the bundled v1.2.1/
+   deps-v5 release is the current stack whose own CI runs an on-chain e2e), and
+   confirming binaries stay executable + launch from the installed `.app` (exec bit
+   / macOS signing) on a first CI `tauri build`. **No Windows / Intel-mac** — the
+   prover backend publishes no prebuilt for those (`darwin-arm64`, `linux-x86_64`,
+   `linux-arm64` only).
 4. **In-memory live feed** — the *in-progress* activity feed is transient (lost
    on restart). Stored proof records now persist and no longer collide across
    restarts (job counter seeds from storage); only the live feed is non-persistent.
@@ -66,7 +81,9 @@
 
 ## Known risks / external blockers
 
-- **stwo arm64 proofs are mainnet-invalid** — only x86_64 verifies. Tracked in
-  the wider prover-toolchain notes; the real on-device backend depends on this.
+- ~~**stwo arm64 proofs are mainnet-invalid** — only x86_64 verifies.~~
+  **Resolved 2026-06-05:** not an arch problem — it was dependency skew (a stale
+  RC.3 prover side-clone vs an RC.6 verifier). Native arm64 proofs verify with a
+  current stack; see `decisions.md` (2026-06-05) and `reference/native-prover.md`.
 - Desktop app not yet compiled (no Node/webview in the dev sandbox) — first local
   build may surface minor Tauri 2 API adjustments.

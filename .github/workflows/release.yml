@@ -1,0 +1,103 @@
+name: Release
+
+# Builds the dinner desktop app with the REAL prover bundled, and attaches the
+# installers to a GitHub Release — so users download instead of build.
+#
+# Scope (v0.1.0): the prover backend publishes prebuilt binaries only for
+# darwin-arm64, linux-x86_64, linux-arm64 — so we ship macOS (Apple Silicon) and
+# Linux x86_64. No Windows and no Intel-mac build: those have no prebuilt prover
+# (see docs/project/status.md). Adding linux-arm64 later is a one-line matrix add.
+#
+# Trigger: push a `v*` tag, or run manually (workflow_dispatch) with a tag for a
+# dry run. The release is created as a DRAFT — a human reviews and publishes it.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0) — used for the draft release name'
+        required: true
+        default: v0.1.0
+
+permissions:
+  contents: write   # create the draft release + upload installers
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14       # Apple Silicon runner -> darwin-arm64
+            target: darwin-arm64
+          - os: ubuntu-22.04   # -> linux-x86_64 (22.04 has webkit2gtk 4.1 for Tauri 2)
+            target: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      # The prebuilt prover setup uses Python 3.12 for sierra/cairo tooling.
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf \
+            libayatana-appindicator3-dev build-essential curl wget file libssl-dev
+
+      - name: Install frontend deps
+        working-directory: desktop
+        run: npm ci
+
+      # Stage the real prover (downloads the pinned prebuilt release; no build).
+      - name: Stage prebuilt prover
+        working-directory: desktop
+        run: bash scripts/stage-prover-prebuilt.sh
+
+      # Fail before a 20-min app build if the staged prover can't even launch on
+      # this platform (catches arch/linker breakage in the bundled binaries).
+      - name: Smoke-test staged prover
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          ./src-tauri/resources/prover/snip36 --help >/dev/null
+          test -x ./src-tauri/resources/prover/deps/sequencer/target/release/starknet_transaction_prover
+          echo "prover binaries launch on ${{ matrix.target }}"
+
+      - name: Build app + attach to draft release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # macOS signing + notarization — leave secrets unset to build UNSIGNED
+          # (users must run: xattr -dr com.apple.quarantine /Applications/dinner.app).
+          # Set these repo secrets to ship a signed, notarized .dmg.
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.event.inputs.tag || github.ref_name }}
+          releaseName: dinner ${{ github.event.inputs.tag || github.ref_name }}
+          releaseDraft: true      # human-in-the-loop: review before publishing
+          prerelease: false

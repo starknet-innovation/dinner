@@ -61,9 +61,12 @@ network's configured remote prover, or returns a mock proof if none is set — s
 the whole companion is exercisable end-to-end. A real on-device backend swaps in
 at a single point (`build_state`) with **no route or UI changes**.
 
-The first real on-device backend will be the **x86_64 SNIP-36 / stwo** prover,
-bundled and run locally. (It must be x86_64 — the arm64 stwo 2.2.0 build produces
-mainnet-invalid proofs; see the prover-toolchain notes.)
+The first real on-device backend is the **SNIP-36 / stwo** prover, bundled and
+run locally. It proves on the user's **own architecture, Apple Silicon (arm64)
+included** — an earlier belief that it had to be x86_64 (that arm64 stwo proofs
+were mainnet-invalid) was wrong: the cause was a stale prover-stack version, not
+architecture. See [native prover](docs/reference/native-prover.md) and the
+[decision log](docs/project/decisions.md) (2026-06-05).
 
 ## Documentation
 

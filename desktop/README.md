@@ -4,7 +4,9 @@ The installable companion: a small window (Status / Activity / Settings) + a
 system tray, wrapping the generic `dinner` proving core. The Rust side starts
 `dinner`'s HTTP server (so external web apps prove on `http://127.0.0.1:9909`)
 and exposes IPC commands for this app's own UI. Runs on the **mock** prover
-today; the real x86_64 backend swaps in behind `dinner`'s `Prover` seam later.
+today; the real on-device backend — the native `snip36` prover, which runs on
+the user's own architecture (Apple Silicon included) — swaps in behind `dinner`'s
+`Prover` seam.
 
 ## Architecture
 
