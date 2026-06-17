@@ -87,7 +87,19 @@ and — for any code/work — the project process in
 Current status and the remaining roadmap are tracked in
 [`docs/project/status.md`](docs/project/status.md).
 
-## Run
+## Download
+
+Grab a prebuilt installer from [**Releases**](https://github.com/starknet-innovation/dinner/releases) — no build required:
+
+- **macOS (Apple Silicon):** `dinner_0.1.0_aarch64.dmg`. Unsigned, so on first launch
+  right-click **dinner → Open** (or `xattr -dr com.apple.quarantine /Applications/dinner.app`).
+- **Linux x86_64** (glibc ≥ 2.39 — Ubuntu 24.04+, Fedora 40+): `.deb`, `.AppImage`, or `.rpm`.
+
+The installers bundle a self-contained, on-chain-verifiable prover (no Docker, no
+separate runtime). No Windows / Intel-mac build yet. How releases are built:
+[`docs/reference/release.md`](docs/reference/release.md).
+
+## Run (from source)
 
 ```sh
 cargo run

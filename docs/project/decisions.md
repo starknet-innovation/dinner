@@ -102,3 +102,40 @@
   repo pin bump, re-provision the side-clone (`deps/sequencer` → matching tag) and
   rebuild — `git pull` alone leaves you on a stale snapshot with no version hint
   in the error.
+
+## 2026-06-17 — Ship the RC.6 (PROOF0) prover, built from source, in releases
+
+- **Context:** The release pipeline (`v0.1.0`) must bundle a prover whose proofs
+  the **deployed Starknet Sepolia gateway verifier accepts**. Pinning the latest
+  backend release (`v1.2.1` / `deps-v5`) produced proofs **rejected on-chain**
+  (node error code 69, "proof field invalid"). Root cause: `deps-v5` bumped the
+  sequencer `PRIVACY-0.14.2-RC.6` → commit `ac43943…`, moving the prover **ahead of
+  the gateway (still RC.6)**. The proof-envelope version differs — RC.6 emits
+  **PROOF0**, the newer stack emits **PROOF1** — and the live gateway only accepts
+  PROOF0. Same skew class as the 2026-06-05 RC.3-vs-RC.6 entry, one tier up. (The
+  gateway is expected to stay on RC.6 for the foreseeable future.)
+- **Complication:** `v1.1.3` (RC.6 / PROOF0) is the verifier-compatible release,
+  but its **prebuilt** binaries bake the CI build path for `sierra-compile` via the
+  compile-time `env!("RUNTIME_ACCESSIBLE_OUT_DIR")`, so a *relocated* bundle fails
+  `Failed to compile Sierra to Casm: No such file or directory`. The relative-path
+  runner fix only exists in the newer `ac43943` sequencer — which is PROOF1.
+- **Decision:** Bundle **v1.1.3 (RC.6 / PROOF0)**, **built from source** in CI, with
+  a minimal patch (`desktop/scripts/patch-sequencer-relocatable.py`) that rewrites
+  `out_dir()` in `apollo_compile_to_{casm,native}` to resolve `sierra-compile`
+  relative to `current_exe()` (its sibling in the staged bundle) instead of the
+  baked path. Backports relocatability **without** `ac43943`'s refactor (which would
+  reintroduce PROOF1). Pinned in `desktop/scripts/prover-pin.env`; staged by
+  `desktop/scripts/stage-prover-source.sh`. See [`../reference/release.md`].
+- **Why:** Only RC.6/PROOF0 verifies on the live Sepolia gateway today; the patch
+  makes a self-contained, relocatable bundle from it (no Docker, no separate runtime).
+- **Verified (on-chain):** the shipped v0.1.0 `.app`, run from a relocated path,
+  proved PROOF0; that proof was submitted in a SNIP-36 proof-carrying
+  `verify_move_forward` and **ACCEPTED_ON_L2 / SUCCEEDED** on Sepolia (tx
+  `0x62b1a2e7…`). The whole prove→submit→verify round-trip ran key-safe via the
+  strkd wallet.
+- **Cost:** ~30-40 min/platform from-source CI build. `stage-prover-prebuilt.sh`
+  (lightweight download) is retained for a future verifier that accepts PROOF1.
+- **Rule (future work must respect):** the bundled prover version tracks the
+  **deployed verifier**, not "latest." Before bumping the pin past v1.1.3, confirm
+  the new version's proofs are accepted on-chain (prove + proof-carrying verify on
+  Sepolia) — a version ahead of the gateway is rejected with no version hint.
