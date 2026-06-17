@@ -36,7 +36,7 @@ jobs:
           - os: ubuntu-24.04   # -> linux-x86_64; 24.04 matches the prebuilt prover's glibc (2.39) + has webkit2gtk 4.1
             target: linux-x86_64
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 120   # from-source RC.6 prover build (~30-40 min) + app bundle
 
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +49,7 @@ jobs:
       - name: Set up Rust (stable)
         uses: dtolnay/rust-toolchain@stable
 
-      # The prebuilt prover setup uses Python 3.12 for sierra/cairo tooling.
+      # The from-source prover build uses Python 3.12 (cairo-compile venv).
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -67,10 +67,15 @@ jobs:
         working-directory: desktop
         run: npm ci
 
-      # Stage the real prover (downloads the pinned prebuilt release; no build).
-      - name: Stage prebuilt prover
+      # Build the verifier-compatible RC.6 prover (v1.1.3 / PROOF0) from source and
+      # stage a relocatable bundle (prebuilt RC.6 binaries bake the CI path and
+      # can't relocate; v1.2.x prebuilt is relocatable but PROOF1 = rejected on-chain).
+      # Heavy: ~30-40 min full sequencer build.
+      - name: Build + stage prover from source
         working-directory: desktop
-        run: bash scripts/stage-prover-prebuilt.sh
+        env:
+          SNIP36_SRC: ${{ runner.temp }}/snip36-src
+        run: bash scripts/stage-prover-source.sh
 
       # Fail before a 20-min app build if the staged prover can't even launch on
       # this platform (catches arch/linker breakage in the bundled binaries).
