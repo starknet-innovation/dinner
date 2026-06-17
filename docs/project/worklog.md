@@ -268,3 +268,33 @@
 - **Verified:** happy-path native prove still succeeds through the new spawn path.
 - **Next:** the upstream root fix — retry/backoff + rate-limit + class caching in
   the prover stack's RPC client → PR to `snip-36-prover-backend`.
+
+## 2026-06-16/17 — Downloadable release + bundled, on-chain-verifiable prover
+
+- **Did:** Shipped the **`v0.1.0`** downloadable release. Added a tagged release
+  pipeline (`.github/workflows/release.yml`): push `v*` → builds the Tauri app for
+  **macOS (Apple Silicon)** + **Linux x86_64** → attaches `.dmg`/`.app.tar.gz`/
+  `.deb`/`.AppImage`/`.rpm` to a **draft** release a human publishes. Bundled a
+  real, self-contained prover.
+  - Hit a proof-format skew: the latest backend (`v1.2.1`/`deps-v5`) emits
+    **PROOF1**, **rejected** by the live Sepolia gateway (still RC.6/**PROOF0**) —
+    deps-v5's sequencer bump (`RC.6`→`ac43943`) ran ahead of the verifier.
+  - Re-pinned to **v1.1.3 (RC.6/PROOF0)**. Its prebuilt binaries bake the CI path
+    for `sierra-compile` and can't relocate, so we **build it from source** and
+    apply `patch-sequencer-relocatable.py` (`current_exe()`-relative `out_dir()`).
+    `stage-prover-source.sh`: `snip36 setup` → patch → rebuild runner → stage; the
+    patched runner is staged under both `runner_bin()` names.
+- **Why:** Let people download dinner instead of building it, with a prover whose
+  proofs the live verifier actually accepts.
+- **Commits/PRs:** #1 (release CI + arm64 doc fixes), #2 (`ubuntu-24.04` glibc +
+  drop empty signing env), #3 (from-source RC.6/PROOF0 + relocatability patch).
+- **Verified:** CI green on both platforms; the shipped `.app`, run from a
+  relocated path, proved **PROOF0**; that proof **verified on-chain** on Sepolia
+  (proof-carrying `verify_move_forward`, tx `0x62b1a2e7…`, ACCEPTED_ON_L2/SUCCEEDED).
+  Round-trip ran key-safe through the strkd wallet.
+- **Scope/limits:** macOS Apple Silicon + Linux x86_64 only (no prebuilt prover for
+  Windows/Intel-mac). **Unsigned** (macOS: right-click → Open) — signing is a
+  follow-up. Build is ~30-40 min/platform from source (CI cache deferred).
+- **Next:** publish the `v0.1.0` draft; optional macOS signing+notarization;
+  optional CI build cache. Re-verify on-chain before ever bumping the prover pin
+  (see decisions.md 2026-06-17).

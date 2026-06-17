@@ -14,6 +14,7 @@ The index for all dinner docs. Two halves: **reference** (how the code works) an
 | [`reference/desktop.md`](reference/desktop.md) | the Tauri app: IPC commands, UI, build/run |
 | [`reference/native-prover.md`](reference/native-prover.md) | the `native` backend (local `snip36` CLI, no Docker — preferred) |
 | [`reference/docker-prover.md`](reference/docker-prover.md) | the `docker` backend (x86_64 prover container — fallback) + how to remove it |
+| [`reference/release.md`](reference/release.md) | how downloadable releases are built + published (CI, from-source PROOF0 prover, signing TODO) |
 
 ### Project — how the work is run
 | Doc | Read it when you need… |

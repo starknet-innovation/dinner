@@ -3,7 +3,7 @@
 > The board. Single source of truth for what's done and what remains. Keep it
 > current — update in the same change that moves work. See
 > [`README.md`](README.md) for the process.
-> Updated: 2026-06-16 (arm64 risk resolved; see Known risks).
+> Updated: 2026-06-17 (v0.1.0 release shipped — from-source RC.6/PROOF0 prover).
 
 ## Done
 
@@ -35,6 +35,16 @@
 - Activity tab lists generated proofs (metadata + detail); self-describing API
   (`GET /` usage); copy-paste agent prompt in Status; `companion` backend renamed
   to `remote`.
+- **Downloadable release (`v0.1.0`)** — `.github/workflows/release.yml` builds the
+  desktop app (macOS Apple Silicon + Linux x86_64) on a `v*` tag and attaches
+  installers (`.dmg`/`.app.tar.gz`/`.deb`/`.AppImage`/`.rpm`) to a **draft** release.
+  Bundles a **self-contained, on-chain-verifiable prover**: pinned **v1.1.3
+  (RC.6 / PROOF0)** — the version the live Sepolia gateway accepts — **built from
+  source** with a relocatability patch (`stage-prover-source.sh` +
+  `patch-sequencer-relocatable.py`). Verified end-to-end: the shipped `.app` proves
+  PROOF0 from a relocated path, and that proof was **accepted on-chain** (Sepolia
+  proof-carrying verify, tx `0x62b1a2e7…`). Unsigned; macOS+Linux x86_64 only. See
+  [`../reference/release.md`](../reference/release.md) + `decisions.md` (2026-06-17).
 
 ## In progress
 
@@ -47,26 +57,11 @@
 2. **Real remote-prover protocol** — `CompanionProver` does a simple sync
    `POST {prover_url}/v1/prove`. The hosted gateway uses async jobs
    (`POST /v1/prove/jobs` + poll). Adapt to it.
-3. **Finish the bundled-app build** — bundling mechanism + **release CI** are in:
-   `scripts/stage-prover-prebuilt.sh` stages the prover from the backend's
-   prebuilt release (`snip36 setup --prebuilt`, version pinned in
-   `scripts/prover-pin.env`); `.github/workflows/release.yml` builds macOS
-   (Apple Silicon) + Linux-x86_64 installers on a `v*` tag and attaches them to a
-   **draft** release. **Validated 2026-06-16** (M4 Pro, stack relocated outside any
-   CI workspace): `setup --prebuilt` self-coordinates the deps version (deps-v5 for
-   v1.2.1), and the trimmed ~403 MB bundle (venv dropped, sample-input added) passes
-   `snip36 doctor` on every proving component from a relocated path; dinner's
-   `native_prover.rs` (cwd = WORK_DIR) + snip36's cwd-relative resolution means no
-   app-code change. **Real prove confirmed 2026-06-16:** headless dinner pointed at
-   the prebuilt bundle proved a live Sepolia virtual tx (a 0-STRK self-transfer
-   signed via the strkd wallet) end-to-end — `succeeded` in ~15–20 s, ~225 KB STWO
-   proof with well-formed `VIRTUAL_SNOS` proof_facts (ref block 10857132). Remaining:
-   on-chain verifier acceptance of the proof (separate step; the bundled v1.2.1/
-   deps-v5 release is the current stack whose own CI runs an on-chain e2e), and
-   confirming binaries stay executable + launch from the installed `.app` (exec bit
-   / macOS signing) on a first CI `tauri build`. **No Windows / Intel-mac** — the
-   prover backend publishes no prebuilt for those (`darwin-arm64`, `linux-x86_64`,
-   `linux-arm64` only).
+3. ~~**Finish the bundled-app build / release**~~ — **Done (`v0.1.0`, 2026-06-17.)**
+   Shipped via from-source RC.6/PROOF0 prover + relocatability patch; proof verified
+   on-chain. See the Done section, [`../reference/release.md`](../reference/release.md),
+   and `decisions.md` (2026-06-17). _Follow-ups:_ publish the draft; macOS
+   signing+notarization; (optional) CI build cache.
 4. **In-memory live feed** — the *in-progress* activity feed is transient (lost
    on restart). Stored proof records now persist and no longer collide across
    restarts (job counter seeds from storage); only the live feed is non-persistent.
